@@ -1,0 +1,8 @@
+name = "sum"
+triple = "i686-none"
+elf = "test.elf"
+check_jit = true
+
+[expect]
+exit = "terminated"
+registers = { EAX = 55 }

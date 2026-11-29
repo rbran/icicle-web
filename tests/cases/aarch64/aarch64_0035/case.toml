@@ -1,0 +1,20 @@
+name = "aarch64_0035"
+triple = "aarch64-none"
+raw = "ff fb 7f d9"
+base = 0x8000000
+isa_mode = 0
+icount_limit = 1
+check_jit = true
+
+[[runs]]
+[runs.setup]
+registers = { sp = 0 }
+
+[runs.setup.memory]
+"0xfffffffffffffff0" = "aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa"
+
+[runs.expect]
+exit = "instruction_limit"
+
+[runs.expect.memory]
+"0xfffffffffffffff0" = "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"

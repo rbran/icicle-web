@@ -1,0 +1,18 @@
+name = "arm_0019"
+triple = "arm-none"
+raw = "0e 48"
+base = 0x0
+isa_mode = 1
+icount_limit = 1
+check_jit = true
+
+[[runs]]
+[runs.setup]
+registers = { r0 = 0 }
+
+[runs.setup.memory]
+"0x3c" = "34 12 00 00"
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { r0 = 4660 }

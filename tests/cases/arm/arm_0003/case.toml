@@ -1,0 +1,15 @@
+name = "arm_0003"
+triple = "arm-none"
+raw = "01 10 41 e0"
+base = 0x0
+isa_mode = 0
+icount_limit = 1
+check_jit = true
+
+[[runs]]
+[runs.setup]
+registers = { r1 = 10 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { r1 = 0 }

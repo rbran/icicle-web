@@ -1,0 +1,15 @@
+name = "arm_0044"
+triple = "arm-none"
+raw = "bf f3 2f 8f"
+base = 0x11000
+isa_mode = 1
+icount_limit = 1
+check_jit = true
+
+[[runs]]
+[runs.setup]
+registers = { exclusive_addr = 4096 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { exclusive_addr = 4294967295 }

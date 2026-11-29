@@ -1,0 +1,23 @@
+name = "arm_0022"
+triple = "arm-none"
+raw = "a1 40"
+base = 0x0
+isa_mode = 1
+icount_limit = 1
+check_jit = true
+
+[[runs]]
+[runs.setup]
+registers = { r1 = 4660, r4 = 0 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { r1 = 4660 }
+
+[[runs]]
+[runs.setup]
+registers = { r1 = 4660, r4 = 4 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { r1 = 74560 }

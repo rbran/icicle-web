@@ -1,0 +1,15 @@
+name = "aarch64_0025"
+triple = "aarch64-none"
+raw = "e0 03 23 9e"
+base = 0x8000000
+isa_mode = 0
+icount_limit = 1
+check_jit = true
+
+[[runs]]
+[runs.setup]
+registers = { s0 = 45812984490 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { s0 = 0 }

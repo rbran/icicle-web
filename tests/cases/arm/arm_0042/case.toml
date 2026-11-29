@@ -1,0 +1,18 @@
+name = "arm_0042"
+triple = "arm-none"
+raw = "53 e8 00 3f"
+base = 0x11000
+isa_mode = 1
+icount_limit = 1
+check_jit = true
+
+[[runs]]
+[runs.setup]
+registers = { r3 = 4096 }
+
+[runs.setup.memory]
+"0x1000" = "04 03 02 01"
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { r3 = 16909060, exclusive_addr = 4096 }

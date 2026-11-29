@@ -1,0 +1,31 @@
+name = "arm_0049"
+triple = "arm-none"
+raw = "81 f3 04 01"
+base = 0x11000
+isa_mode = 1
+icount_limit = 1
+check_jit = true
+
+[[runs]]
+[runs.setup]
+registers = { r1 = 305419896 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { r1 = 15, Q = 1 }
+
+[[runs]]
+[runs.setup]
+registers = { r1 = 1 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { r1 = 1, Q = 0 }
+
+[[runs]]
+[runs.setup]
+registers = { r1 = 15 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { r1 = 15, Q = 0 }

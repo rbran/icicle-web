@@ -1,0 +1,23 @@
+name = "aarch64_0029"
+triple = "aarch64-none"
+raw = "00 00 e3 1e"
+base = 0x8000000
+isa_mode = 0
+icount_limit = 1
+check_jit = true
+
+[[runs]]
+[runs.setup]
+registers = { s0 = 43690, x0 = 1234 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { h0 = 25810 }
+
+[[runs]]
+[runs.setup]
+registers = { s0 = 43690, x0 = 61440 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { h0 = 31616 }

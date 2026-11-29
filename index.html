@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>wasm-jit</title>
+    </head>
+    <body>
+        <h1>wasm-jit</h1>
+        <p>Open the browser console to see output.</p>
+
+        <script type="module">
+            const worker = new Worker("./worker.js", { type: "module" });
+
+            worker.onmessage = (e) => {
+                const msg = e.data;
+                if (msg.type === "done") {
+                    console.log("greet() finished successfully");
+                } else if (msg.type === "error") {
+                    console.error("Worker error:", msg.message);
+                } else {
+                    console.log("Worker message:", msg);
+                }
+            };
+
+            worker.onerror = (err) => {
+                console.error("Worker runtime error:", err);
+            };
+
+            // Trigger the blocking greet() call inside the worker thread
+            worker.postMessage("greet");
+        </script>
+    </body>
+</html>

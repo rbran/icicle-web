@@ -1,0 +1,8 @@
+name = "move"
+triple = "i686-none"
+elf = "test.elf"
+check_jit = true
+
+[expect]
+exit = "terminated"
+registers = { EAX = 9, EBX = 12, ECX = 13 }

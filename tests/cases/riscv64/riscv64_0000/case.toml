@@ -1,0 +1,15 @@
+name = "riscv64_0000"
+triple = "riscv64-none"
+raw = "01 11"
+base = 0x0
+isa_mode = 0
+icount_limit = 1
+check_jit = true
+
+[[runs]]
+[runs.setup]
+registers = { sp = 32 }
+
+[runs.expect]
+exit = "instruction_limit"
+registers = { sp = 0 }

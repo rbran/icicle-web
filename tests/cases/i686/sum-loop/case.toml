@@ -1,0 +1,8 @@
+name = "sum-loop"
+triple = "i686-none"
+elf = "test.elf"
+icount_limit = 100
+check_jit = true
+
+[expect]
+exit = "instruction_limit"
