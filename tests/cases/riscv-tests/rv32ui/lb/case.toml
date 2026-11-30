@@ -1,0 +1,17 @@
+name = "riscv_tests_rv32ui_lb"
+triple = "riscv32-none"
+elf = "test.elf"
+check_jit = true
+icount_limit = 1000000
+
+[build]
+kind = "riscv-tests"
+compiler = "clang"
+target = "riscv32-unknown-elf"
+flags = ["-march=rv32i"]
+source = "test.S"
+
+[[runs]]
+[runs.expect]
+exit = "syscall"
+registers = { a0 = 0, gp = 1 }

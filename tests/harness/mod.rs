@@ -60,6 +60,9 @@ pub enum ExitExpect {
     Halt,
     InvalidInstruction,
     InstructionLimit,
+    /// The program issued a system call (e.g. the `ecall` used by riscv-tests to report
+    /// pass/fail). The actual verdict is checked through the register expectations.
+    Syscall,
 }
 
 /// Runs every run of a case, building a fresh VM for each one.
@@ -215,6 +218,10 @@ fn check_exit(vm: &mut TestVm, case: &Case, expect: &Expect, exit: VmExit) -> Re
             VmExit::UnhandledException((ExceptionCode::InvalidInstruction, _))
         ),
         ExitExpect::InstructionLimit => exit == VmExit::InstructionLimit,
+        ExitExpect::Syscall => matches!(
+            exit,
+            VmExit::UnhandledException((ExceptionCode::Syscall, _))
+        ),
     };
 
     if !ok {

@@ -1,0 +1,18 @@
+name = "qemu_arm_test-arm-opt-ror"
+triple = "arm-none"
+elf = "test.elf"
+check_jit = true
+
+[build]
+kind = "qemu"
+compiler = "clang"
+target = "armv7a-none-eabi"
+flags = ["-marm"]
+emulation = "armelf"
+crt0 = "crt0-arm.S"
+qemu_dir = "arm"
+
+[[runs]]
+[runs.expect]
+exit = "terminated"
+registers = { r0 = 0 }

@@ -1,0 +1,17 @@
+name = "qemu_x86_64_test-i386-adcox"
+triple = "x86_64-none"
+elf = "test.elf"
+check_jit = true
+
+[build]
+kind = "qemu"
+compiler = "gcc"
+flags = ["-m64", "-madx"]
+emulation = "elf_x86_64"
+crt0 = "crt0-x86_64.S"
+qemu_dir = "i386"
+
+[[runs]]
+[runs.expect]
+exit = "terminated"
+registers = { RAX = 0 }

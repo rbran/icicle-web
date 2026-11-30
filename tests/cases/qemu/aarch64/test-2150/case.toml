@@ -1,0 +1,18 @@
+name = "qemu_aarch64_test-2150"
+triple = "aarch64-none"
+elf = "test.elf"
+check_jit = true
+
+[build]
+kind = "qemu"
+compiler = "clang"
+target = "aarch64-unknown-none"
+flags = []
+emulation = "aarch64elf"
+crt0 = "crt0-aarch64.S"
+qemu_dir = "aarch64"
+
+[[runs]]
+[runs.expect]
+exit = "terminated"
+registers = { x0 = 0 }
