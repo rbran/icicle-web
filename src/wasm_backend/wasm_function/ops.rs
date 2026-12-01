@@ -879,17 +879,20 @@ impl<'a> CodeEmitionCtx<'a> {
                 emit_value(self)?;
                 self.add_instr(Instruction::I32Extend16S);
             }
+            // NOTE I64ExtendI32S/I64Extend32S are diferent
             (1, 8) => {
                 emit_value(self)?;
+                self.add_instr(Instruction::I64ExtendI32U);
                 self.add_instr(Instruction::I64Extend8S);
             }
             (2, 8) => {
                 emit_value(self)?;
+                self.add_instr(Instruction::I64ExtendI32U);
                 self.add_instr(Instruction::I64Extend16S);
             }
             (4, 8) => {
                 emit_value(self)?;
-                self.add_instr(Instruction::I64Extend32S);
+                self.add_instr(Instruction::I64ExtendI32S);
             }
             // TODO there is any way to sext into a v128?
             (1 | 2 | 4, 16) => {
