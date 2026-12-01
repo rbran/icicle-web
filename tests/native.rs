@@ -4,6 +4,4 @@
 
 #![cfg(not(target_family = "wasm"))]
 
-mod harness;
-
 include!(concat!(env!("OUT_DIR"), "/cases.rs"));

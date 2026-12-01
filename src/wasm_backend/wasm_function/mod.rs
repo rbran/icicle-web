@@ -2,7 +2,9 @@ use icicle_cpu::{
     ExceptionCode, InternalError,
     lifter::{Block, BlockExit, Target},
 };
-use icicle_jit::custom_backend::{CPU_BLOCK_ID_OFFSET, CPU_FUEL_REMAINING_OFFSET};
+use icicle_jit::custom_backend::{
+    CPU_BLOCK_ID_OFFSET, CPU_BLOCK_OFFSET, CPU_FUEL_REMAINING_OFFSET,
+};
 use wasm_encoder::{BlockType, Function, Instruction, MemArg};
 
 use crate::wasm_backend::{
@@ -113,7 +115,7 @@ impl<'a> CodeEmitionCtx<'a> {
             memory_index: MEMORY_HOST,
         };
         // change the current block in cpu
-        self.emit_block_change(block_id, block.start);
+        self.emit_block_change(block_id.try_into().unwrap(), block.start);
 
         if self.module_ctx.debug {
             self.add_instr(Instruction::LocalGet(LOCAL_CPU));
@@ -148,21 +150,41 @@ impl<'a> CodeEmitionCtx<'a> {
         self.add_instr(Instruction::ReturnCall(function_code_idx));
     }
 
-    pub fn emit_block_change(&mut self, block_id: usize, addr: u64) {
-        self.emit_cpu_for_load_store();
-        self.add_instr(Instruction::I64Const(
-            u64::try_from(block_id).unwrap() as i64
-        ));
-        self.add_instr(Instruction::I64Store(MemArg {
-            offset: CPU_BLOCK_ID_OFFSET.try_into().unwrap(),
-            align: 0,
-            memory_index: MEMORY_HOST,
-        }));
+    pub fn emit_block_change(&mut self, block_id: u64, addr: u64) {
+        self.emit_block_id_write(block_id);
         // start at the start of the block
         self.emit_block_offset_write(0);
         // when changing blocks we also start a new instruction
         self.emit_write_pc(addr).unwrap();
     }
+
+    pub fn emit_block_change_undefined(&mut self) {
+        // value used for undefine blocks
+        self.emit_block_id_write(u64::MAX);
+        // start at the start of the block
+        self.emit_block_offset_write(0);
+    }
+
+    fn emit_block_id_write(&mut self, block_id: u64) {
+        self.emit_cpu_for_load_store();
+        self.add_instr(Instruction::I64Const(block_id as i64));
+        self.add_instr(Instruction::I64Store(MemArg {
+            offset: CPU_BLOCK_ID_OFFSET.try_into().unwrap(),
+            align: 0,
+            memory_index: MEMORY_HOST,
+        }));
+    }
+
+    pub fn emit_block_offset_write(&mut self, offset: usize) {
+        self.emit_cpu_for_load_store();
+        self.add_instr(Instruction::I64Const(u64::try_from(offset).unwrap() as i64));
+        self.add_instr(Instruction::I64Store(MemArg {
+            offset: CPU_BLOCK_OFFSET.try_into().unwrap(),
+            align: 0,
+            memory_index: MEMORY_HOST,
+        }));
+    }
+
 
     fn emit_code(&mut self, _block_id: usize, block: &Block) {
         if self.module_ctx.debug {
@@ -197,6 +219,8 @@ impl<'a> CodeEmitionCtx<'a> {
         block: &Block,
         current_addr: u64,
     ) -> Result<(), InstructionError> {
+        // NOTE icicle-vm check this value, if is not zero it assume we returned
+        // mid block
         match block.exit {
             BlockExit::Jump { target } => {
                 self.emit_jmp_target_or_return_it(target, current_addr)?;
@@ -219,11 +243,13 @@ impl<'a> CodeEmitionCtx<'a> {
                 fallthrough: _,
             } => {
                 // TODO if shawdow stack enabled, push to it from it
+                self.emit_block_change_undefined();
                 self.emit_icicle_addr(target)?;
                 self.add_instr(Instruction::Return);
             }
             BlockExit::Return { target } => {
                 // TODO if shawdow stack enabled, pop from it
+                self.emit_block_change_undefined();
                 self.emit_icicle_addr(target)?;
                 self.add_instr(Instruction::Return);
             }
@@ -249,6 +275,7 @@ impl<'a> CodeEmitionCtx<'a> {
                     self.add_instr(Instruction::LocalGet(LOCAL_CPU));
                     self.add_instr(Instruction::ReturnCall(fun_idx));
                 } else {
+                    self.emit_block_change(idx_block.try_into().unwrap(), current_addr);
                     self.emit_exception_write_const(ExceptionCode::InvalidTarget, idx_block as u64);
                     self.add_instr(Instruction::I64Const(current_addr as i64));
                     self.add_instr(Instruction::Return);
@@ -257,6 +284,7 @@ impl<'a> CodeEmitionCtx<'a> {
             Target::Invalid(_, addr) => {
                 // TODO how to handle? Just return the address and let icicle-vm
                 // to handle that?
+                self.emit_block_change_undefined();
                 self.add_instr(Instruction::I64Const(addr as i64));
                 self.add_instr(Instruction::Return);
             }
@@ -271,6 +299,7 @@ impl<'a> CodeEmitionCtx<'a> {
                     }
                 }
                 // otherwise just return target as addr
+                self.emit_block_change_undefined();
                 self.emit_icicle_addr(target)?;
                 self.add_instr(Instruction::Return);
             }

@@ -6,10 +6,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
+use crate::icicle_cpu::mem::{Mapping, perm};
+use crate::icicle_cpu::{Environment, ExceptionCode, VmExit};
+use crate::{DefaultElfReader, TestVm, build_arch, build_config, build_vm};
 use icicle_cpu::Arch;
-use icicle_web::icicle_cpu::mem::{Mapping, perm};
-use icicle_web::icicle_cpu::{Environment, ExceptionCode, VmExit};
-use icicle_web::{DefaultElfReader, TestVm, build_arch, build_config, build_vm};
+use icicle_jit::JIT;
 
 /// A single test case, generated from `case.toml`.
 pub struct Case {
@@ -67,14 +68,22 @@ pub enum ExitExpect {
 
 /// Runs every run of a case, building a fresh VM for each one.
 pub fn run_case(case: &Case) {
+    run_case_inner(case, false)
+}
+
+pub fn run_case_with_dump(case: &Case) {
+    run_case_inner(case, true)
+}
+
+fn run_case_inner(case: &Case, dump: bool) {
     for (index, run) in case.runs.iter().enumerate() {
-        if let Err(err) = run_case_inner(case, run) {
+        if let Err(err) = run_case_test_inner(case, run, dump) {
             panic!("case `{}` (run {index}) failed: {err}", case.name);
         }
     }
 }
 
-fn run_case_inner(case: &Case, run: &Run) -> Result<(), String> {
+fn run_case_test_inner(case: &Case, run: &Run, dump: bool) -> Result<(), String> {
     /// Cache the archs, so we only need to parse it once per test
     static ARCHS: LazyLock<Mutex<HashMap<&'static str, Arc<Mutex<Option<Arch>>>>>> =
         LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -129,7 +138,17 @@ fn run_case_inner(case: &Case, run: &Run) -> Result<(), String> {
         vm.icount_limit = limit;
     }
 
+    if dump {
+        vm.jit.set_il_dump(Some(String::new()));
+    }
     let exit = vm.run();
+    if dump {
+        let dump = vm.jit.il_dump().unwrap();
+        crate::log(&format!(
+            "---------------DUMP START---------------\n{dump}\n--------------- DUMP END ---------------\n"
+        ));
+        vm.jit.il_dump();
+    }
     check_exit(&mut vm, case, &run.expect, exit)?;
     check_registers(&mut vm, &run.expect)?;
     check_memory(&mut vm, &run.expect)?;
@@ -225,7 +244,8 @@ fn check_exit(vm: &mut TestVm, case: &Case, expect: &Expect, exit: VmExit) -> Re
     };
 
     if !ok {
-        return Err(format!("unexpected exit: {exit:?}"));
+        let pc = vm.cpu.read_pc();
+        return Err(format!("unexpected exit with pc {pc:#08X}: {exit:?}"));
     }
 
     // `crt0.S` places `test_done` immediately before its `ud2`. If the program terminated there,

@@ -6,6 +6,7 @@ use icicle_cpu::{Cpu, ExceptionCode, InternalError, mem::perm};
 use icicle_jit::CompilationTarget;
 use icicle_jit::custom_backend::{DefaultFastLookupTable, JitCode};
 use js_sys::WebAssembly::Instance;
+use pcode::PcodeDisplay;
 use strum::IntoEnumIterator;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
@@ -570,6 +571,32 @@ fn compile(
     target: &CompilationTarget,
     debug: bool,
 ) -> Result<(Vec<u8>, JitBlockInstance), WasmJitError> {
+    if let Some(dump) = jit.il_dump.as_mut() {
+        use std::fmt::Write;
+        write!(dump, "---------------Compile Call---------------\n").unwrap();
+        for (id, block) in target.iter() {
+            write!(
+                dump,
+                "---------------Block {id} {:#08X} Start---------------\n",
+                block.start
+            )
+            .unwrap();
+            if let Some(entry) = &block.entry {
+                write!(dump, "; entry = {entry:#08x}\n").unwrap();
+            }
+            for instr in &block.pcode.instructions {
+                write!(dump, "{}\n", PcodeDisplay::display(instr, &())).unwrap();
+            }
+            write!(dump, "exit: {:?}\n", &block.exit).unwrap();
+            write!(
+                dump,
+                "--------------- Block {id} {:#08X} End ---------------\n",
+                block.start
+            )
+            .unwrap();
+        }
+        write!(dump, "---------------Compile Ret ---------------\n").unwrap();
+    }
     let bytes = wasm_module::build_module(jit, target, debug)?;
     if let Some(dump) = jit.il_dump.as_mut() {
         wasmprinter::Config::new()

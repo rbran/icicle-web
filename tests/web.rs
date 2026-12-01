@@ -9,8 +9,6 @@ extern crate wasm_bindgen_test;
 
 use wasm_bindgen_test::*;
 
-mod harness;
-
 wasm_bindgen_test_configure!(run_in_dedicated_worker);
 
 include!(concat!(env!("OUT_DIR"), "/cases.rs"));

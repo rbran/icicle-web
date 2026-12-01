@@ -10,7 +10,9 @@ use sleigh_compile::InputReader;
 
 use wasm_bindgen::prelude::*;
 
+pub mod test_cases;
 pub mod wasm_backend;
+
 pub use wasm_backend::WasmJit;
 
 /// The JIT backend used by [`build_vm`].
@@ -326,125 +328,26 @@ pub fn init() {
 #[wasm_bindgen]
 pub fn greet() -> Result<(), JsValue> {
     console_log!("Hello, World");
-    let mut vm = build_default_vm("aarch64-none").map_err(|e| JsValue::from_str(&e))?;
-    console_log!("Hello, icicle-web! {:?}", &vm.cpu.arch.triple);
-
-    // Enable the JIT dump and run a small program so that there is something to dump.
-    run_snippet(&mut vm).map_err(|e| JsValue::from_str(&e))?;
-
-    console_log!(
-        "wasm JIT: modules={}, entry_points={:x?}",
-        vm.jit.compiled_modules(),
-        vm.jit.compiled_entry_points(),
-    );
-    console_log!("Generated wasm blocks:\n{}", vm.jit.dump());
+    test_cases::run_case_with_dump(&test_cases::Case {
+        name: "riscv_tests_rv64um_remw",
+        triple: "riscv64-none",
+        program: test_cases::Program::Elf("tests/cases/riscv-tests/rv64um/remw/test.elf"),
+        isa_mode: 0u8,
+        icount_limit: Some(10_000_000u64),
+        check_jit: true,
+        runs: &[test_cases::Run {
+            setup: test_cases::Setup {
+                registers: &[],
+                memory: &[],
+            },
+            expect: test_cases::Expect {
+                exit: test_cases::ExitExpect::Syscall,
+                registers: &[("a0", 0u64), ("gp", 1u64)],
+                memory: &[],
+            },
+        }],
+    });
     Ok(())
-}
-
-#[cfg(target_arch = "wasm32")]
-fn run_snippet(vm: &mut icicle_vm::Vm<DefaultClock, DefaultJit>) -> Result<(), String> {
-    vm.set_env(());
-    vm.jit.enable_dump();
-    let base = 0x8000000;
-    let bytes = [0xff, 0xfb, 0x7f, 0xd9];
-    vm.cpu.mem.map_memory_len(
-        base,
-        bytes.len().try_into().unwrap(),
-        Mapping {
-            perm: perm::READ | perm::EXEC,
-            value: 0,
-        },
-    );
-    vm.cpu
-        .mem
-        .write_bytes(base, &bytes, perm::NONE)
-        .map_err(|err| format!("failed to write raw program: {err:?}"))?;
-    vm.cpu.write_pc(base);
-
-    // create stack
-    const STACK_BASE: u64 = 0x10000;
-    const STACK_SIZE: u64 = 0x10000;
-    assert!(!vm.cpu.arch.reg_sp.is_invalid());
-    vm.cpu.mem.map_memory_len(
-        STACK_BASE,
-        STACK_SIZE,
-        Mapping {
-            perm: perm::READ | perm::WRITE,
-            value: 0,
-        },
-    );
-    vm.cpu
-        .write_reg(vm.cpu.arch.reg_sp, 0);
-
-    // VM don't work with this memory addr
-    const MEM_BASE: u64 = 0xfffffffffffffff0;
-    const MEM_BEFORE: [u8; 16] = [0xaa; 16];
-    const MEM_AFTER: [u8; 16] = [0x00; 16];
-    // TODO: For some reason this function don't return, memory is getting currupted?
-    let map_memory_succ = vm.cpu.mem.map_memory_len(
-        MEM_BASE,
-        MEM_BEFORE.len().try_into().unwrap(),
-        Mapping {
-            perm: perm::READ | perm::WRITE,
-            value: 0,
-        },
-    );
-    if !map_memory_succ {
-        vm.cpu
-            .mem
-            .update_perm(
-                MEM_BASE,
-                MEM_BEFORE.len().try_into().unwrap(),
-                perm::READ | perm::WRITE,
-            )
-            .map_err(|err| {
-                format!("failed to update setup memory perms at {MEM_BASE:#x}: {err:?}")
-            })?;
-    }
-    vm.cpu
-        .mem
-        .write_bytes(MEM_BASE, &MEM_BEFORE, perm::NONE)
-        .map_err(|err| format!("failed to write setup memory at {MEM_BASE:#x}: {err:?}"))?;
-
-    vm.icount_limit = 1;
-    let _exit = vm.run();
-
-    console_log!("VM exit: {_exit:?}");
-    //assert_eq!(_exit, VmExit::Halt, "unexpected VM exit");
-    let mut actual = MEM_AFTER;
-    // clean the content with invalid result
-    actual.iter_mut().for_each(|byte| *byte ^= 0xAA);
-    vm.cpu
-        .mem
-        .read_bytes(MEM_BASE, &mut actual, perm::READ)
-        .map_err(|err| format!("failed to read memory at {MEM_BASE:#x}: {err:?}"))?;
-    if actual != MEM_AFTER {
-        return Err(format!(
-            "memory at {MEM_BASE:#x}: expected {MEM_AFTER:02x?}, got {actual:02x?}"
-        ));
-    }
-
-    assert!(
-        vm.jit.compiled_modules() > 0,
-        "no wasm modules were compiled (the code was interpreted)"
-    );
-    Ok(())
-}
-
-/// Runs `mov eax, 0x2a; inc eax; hlt` on the interpreter and returns the value of `eax`.
-///
-/// This exercises the same execution path used on wasm: the VM is built without any JIT backend,
-/// so every instruction is interpreted. A result of `0x2b` means the emulator works end-to-end.
-
-#[wasm_bindgen]
-pub fn run_test_program() -> Result<u32, JsValue> {
-    console_log!("initializing vm...");
-    let result = execute_test_program().map_err(|e| JsValue::from_str(&e));
-    match &result {
-        Ok(eax) => console_log!("done, EAX = {eax:#x}"),
-        Err(err) => console_log!("error: {err:?}"),
-    }
-    result
 }
 
 #[cfg(test)]

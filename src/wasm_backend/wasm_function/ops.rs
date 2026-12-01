@@ -2,7 +2,7 @@ use std::mem::offset_of;
 
 use icicle_cpu::{Cpu, ExceptionCode, Regs};
 use icicle_jit::custom_backend::{
-    CPU_BLOCK_OFFSET, CPU_EXCEPTION_CODE_OFFSET, CPU_EXCEPTION_VALUE_OFFSET,
+    CPU_EXCEPTION_CODE_OFFSET, CPU_EXCEPTION_VALUE_OFFSET,
 };
 use wasm_encoder::{BlockType, Instruction, MemArg, ValType};
 
@@ -111,16 +111,6 @@ impl<'a> CodeEmitionCtx<'a> {
         }
     }
 
-    pub fn emit_block_offset_write(&mut self, offset: usize) {
-        self.emit_cpu_for_load_store();
-        self.add_instr(Instruction::I64Const(u64::try_from(offset).unwrap() as i64));
-        self.add_instr(Instruction::I64Store(MemArg {
-            offset: CPU_BLOCK_OFFSET.try_into().unwrap(),
-            align: 0,
-            memory_index: MEMORY_HOST,
-        }));
-    }
-
     /// Emits a call to the host `interpret` function, which executes `inst` in the interpreter.
     fn emit_interpret(
         &mut self,
@@ -149,8 +139,6 @@ impl<'a> CodeEmitionCtx<'a> {
         let b = inst.inputs.second();
         let out = inst.output;
 
-        // TODO not all bin/uni op have the same size for a/b/output,
-        // IntEqual a/b need the same size, but output can have any size
         match inst.op {
             pcode::Op::InstructionMarker => {
                 *current_addr = match a {
@@ -466,20 +454,6 @@ impl<'a> CodeEmitionCtx<'a> {
             pcode::Value::Const(value, 16) => self.add_instr(Instruction::V128Const(value.into())),
             pcode::Value::Const(_, _) => return Err(InstructionError::InvalidValueSize),
             pcode::Value::Var(var) => self.emit_load(var)?,
-        }
-        Ok(())
-    }
-
-    /// Emit a i32/i64 based on the platform
-    pub fn _emit_host_addr(&mut self, value: pcode::Value) -> Result<(), InstructionError> {
-        // TODO check if wasm64
-        match value {
-            pcode::Value::Const(value, _) => {
-                self.add_instr(Instruction::I32Const(value as i32));
-            }
-            pcode::Value::Var(var) => {
-                self.emit_unsigned_resize(var.size.into(), 4, |sink| sink.emit_load(var))?;
-            }
         }
         Ok(())
     }
