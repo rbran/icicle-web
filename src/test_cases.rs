@@ -8,9 +8,10 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use crate::icicle_cpu::mem::{Mapping, perm};
 use crate::icicle_cpu::{Environment, ExceptionCode, VmExit};
-use crate::{DefaultElfReader, TestVm, build_arch, build_config, build_vm};
+use crate::{DefaultElfReader, JsDate, TestVm, WasmJit, build_arch, build_config, build_vm};
 use icicle_cpu::Arch;
 use icicle_jit::JIT;
+use icicle_vm::Vm;
 
 /// A single test case, generated from `case.toml`.
 pub struct Case {
@@ -77,13 +78,13 @@ pub fn run_case_with_dump(case: &Case) {
 
 fn run_case_inner(case: &Case, dump: bool) {
     for (index, run) in case.runs.iter().enumerate() {
-        if let Err(err) = run_case_test_inner(case, run, dump) {
+        if let Err(err) = run_single_case(case, run, dump) {
             panic!("case `{}` (run {index}) failed: {err}", case.name);
         }
     }
 }
 
-fn run_case_test_inner(case: &Case, run: &Run, dump: bool) -> Result<(), String> {
+pub fn run_single_case(case: &Case, run: &Run, dump: bool) -> Result<(Vm<JsDate, WasmJit>, VmExit), String> {
     /// Cache the archs, so we only need to parse it once per test
     static ARCHS: LazyLock<Mutex<HashMap<&'static str, Arc<Mutex<Option<Arch>>>>>> =
         LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -153,7 +154,7 @@ fn run_case_test_inner(case: &Case, run: &Run, dump: bool) -> Result<(), String>
     check_registers(&mut vm, &run.expect)?;
     check_memory(&mut vm, &run.expect)?;
     check_jit(&mut vm, case)?;
-    Ok(())
+    Ok((vm, exit))
 }
 
 /// Maps a small stack and points the architecture's stack pointer at it.

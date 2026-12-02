@@ -5,7 +5,7 @@ use icicle_cpu::{
 use icicle_jit::custom_backend::{
     CPU_BLOCK_ID_OFFSET, CPU_BLOCK_OFFSET, CPU_FUEL_REMAINING_OFFSET,
 };
-use wasm_encoder::{BlockType, Function, Instruction, MemArg};
+use wasm_encoder::{BlockType, Function, Instruction, MemArg, ValType};
 
 use crate::wasm_backend::{
     LOCAL_ADDR, LOCAL_CPU, MEMORY_HOST, WasmEnvFunction, wasm_module::ModuleCreationCtx,
@@ -59,7 +59,7 @@ impl<'a> CodeEmitionCtx<'a> {
     }
 
     fn generate_function_section(&mut self) -> Function {
-        let mut function = Function::new([]);
+        let mut function = Function::new([(1, ValType::I32), (1, ValType::I64)]);
         for instruction in self.instructions.drain(..) {
             function.instruction(&instruction);
         }
@@ -184,7 +184,6 @@ impl<'a> CodeEmitionCtx<'a> {
             memory_index: MEMORY_HOST,
         }));
     }
-
 
     fn emit_code(&mut self, _block_id: usize, block: &Block) {
         if self.module_ctx.debug {

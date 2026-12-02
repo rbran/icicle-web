@@ -1,13 +1,11 @@
 use std::mem::offset_of;
 
 use icicle_cpu::{Cpu, ExceptionCode, Regs};
-use icicle_jit::custom_backend::{
-    CPU_EXCEPTION_CODE_OFFSET, CPU_EXCEPTION_VALUE_OFFSET,
-};
+use icicle_jit::custom_backend::{CPU_EXCEPTION_CODE_OFFSET, CPU_EXCEPTION_VALUE_OFFSET};
 use wasm_encoder::{BlockType, Instruction, MemArg, ValType};
 
 use crate::wasm_backend::{
-    LOCAL_CPU, MEMORY_HOST, WasmEnvFunction,
+    LOCAL_CPU, LOCAL_TMP_I32, LOCAL_TMP_I64, MEMORY_HOST, WasmEnvFunction,
     wasm_function::{CodeEmitionCtx, InstructionError},
 };
 
@@ -410,6 +408,7 @@ impl<'a> CodeEmitionCtx<'a> {
             2 => WasmEnvFunction::Load16,
             4 => WasmEnvFunction::Load32,
             8 => WasmEnvFunction::Load64,
+            16 => WasmEnvFunction::Load128,
             _ => return Err(InstructionError::InvalidValueSize),
         };
         self.emit_store(out, false, |sink| {
@@ -435,6 +434,7 @@ impl<'a> CodeEmitionCtx<'a> {
             2 => WasmEnvFunction::Store16,
             4 => WasmEnvFunction::Store32,
             8 => WasmEnvFunction::Store64,
+            16 => WasmEnvFunction::Store128,
             _ => return Err(InstructionError::InvalidValueSize),
         };
         self.add_instr(Instruction::LocalGet(LOCAL_CPU));
@@ -509,6 +509,7 @@ impl<'a> CodeEmitionCtx<'a> {
             match (a.size(), b.size()) {
                 (1, 1) | (2, 2) | (4, 4) => sink.add_instr(op32),
                 (8, 8) => sink.add_instr(op64),
+                (16, 16) => return Err(InstructionError::UnimplementedInstruction),
                 _ => return Err(InstructionError::InvalidValueSize),
             }
             Ok(())
@@ -546,6 +547,7 @@ impl<'a> CodeEmitionCtx<'a> {
             match a.size() {
                 1 | 2 | 4 => sink.add_instr(op32),
                 8 => sink.add_instr(op64),
+                16 => return Err(InstructionError::UnimplementedInstruction),
                 _ => return Err(InstructionError::InvalidValueSize),
             }
             Ok(())
@@ -613,6 +615,7 @@ impl<'a> CodeEmitionCtx<'a> {
                     })
                 })
             }
+            (16, 16) => Err(InstructionError::UnimplementedInstruction),
             _ => Err(InstructionError::InvalidValueSize),
         }
     }
@@ -637,10 +640,7 @@ impl<'a> CodeEmitionCtx<'a> {
                     Ok(())
                 })
             }),
-            (8, 8) => {
-                // TODO
-                todo!();
-            }
+            (8, 8) | (16, 16) => return Err(InstructionError::UnimplementedInstruction),
             _ => Err(InstructionError::InvalidValueSize),
         }
     }
@@ -665,10 +665,7 @@ impl<'a> CodeEmitionCtx<'a> {
                     Ok(())
                 })
             }),
-            (8, 8) => {
-                // TODO
-                todo!();
-            }
+            (8, 8) | (16, 16) => return Err(InstructionError::UnimplementedInstruction),
             _ => Err(InstructionError::InvalidValueSize),
         }
     }
@@ -702,6 +699,12 @@ impl<'a> CodeEmitionCtx<'a> {
                 sink.add_instr(Instruction::I64Xor);
                 Ok(())
             }),
+            (16, 16) => self.emit_store(out, false, |sink| {
+                sink.emit_value(a)?;
+                sink.add_instr(Instruction::V128Const(u128::MAX as i128));
+                sink.add_instr(Instruction::V128Xor);
+                Ok(())
+            }),
             _ => Err(InstructionError::InvalidValueSize),
         }
     }
@@ -732,13 +735,8 @@ impl<'a> CodeEmitionCtx<'a> {
         out: pcode::VarNode,
     ) -> Result<(), InstructionError> {
         // TODO
-        self.emit_store(out, false, |sink| {
-            match out.size {
-                8 => sink.add_instr(Instruction::I64Const(1)),
-                1 | 2 | 4 => sink.add_instr(Instruction::I32Const(1)),
-                _ => return Err(InstructionError::InvalidValueSize),
-            }
-            Ok(())
+        self.emit_store(out, false, |_sink| {
+            Err(InstructionError::UnimplementedInstruction)
         })
     }
 
@@ -748,13 +746,8 @@ impl<'a> CodeEmitionCtx<'a> {
         out: pcode::VarNode,
     ) -> Result<(), InstructionError> {
         // TODO
-        self.emit_store(out, false, |sink| {
-            match out.size {
-                8 => sink.add_instr(Instruction::I64Const(1)),
-                1 | 2 | 4 => sink.add_instr(Instruction::I32Const(1)),
-                _ => return Err(InstructionError::InvalidValueSize),
-            }
-            Ok(())
+        self.emit_store(out, false, |_sink| {
+            Err(InstructionError::UnimplementedInstruction)
         })
     }
 
@@ -843,9 +836,7 @@ impl<'a> CodeEmitionCtx<'a> {
             }
 
             // if already i32, don't shrink
-            (4, 1 | 2) | (2, 1) => {
-                emit_value(self)?;
-            }
+            (4, 1 | 2) | (2, 1) => emit_value(self)?,
             // wrap i64 into i32
             (8, 1 | 2 | 4) => {
                 emit_value(self)?;
@@ -866,9 +857,7 @@ impl<'a> CodeEmitionCtx<'a> {
             }
 
             // nothing todo
-            (1, 1) | (2, 2) | (4, 4) | (8, 8) | (16, 16) => {
-                emit_value(self)?;
-            }
+            (1, 1) | (2, 2) | (4, 4) | (8, 8) | (16, 16) => emit_value(self)?,
 
             // any value < 4 is already i32
             (1, 2 | 4) => {
@@ -894,10 +883,16 @@ impl<'a> CodeEmitionCtx<'a> {
                 emit_value(self)?;
                 self.add_instr(Instruction::I64ExtendI32S);
             }
-            // TODO there is any way to sext into a v128?
             (1 | 2 | 4, 16) => {
+                self.add_instr(Instruction::V128Const(u128::MIN as i128));
                 self.add_instr(Instruction::V128Const(u128::MAX as i128));
                 emit_value(self)?;
+                self.add_instr(Instruction::LocalTee(LOCAL_TMP_I32));
+                self.add_instr(Instruction::I32Const(0));
+                self.add_instr(Instruction::I64GeS);
+                self.add_instr(Instruction::Select);
+                self.add_instr(Instruction::V128Const(u128::MAX as i128));
+                self.add_instr(Instruction::LocalGet(LOCAL_TMP_I32));
                 match src_len {
                     1 => self.add_instr(Instruction::I8x16ReplaceLane(0)),
                     2 => self.add_instr(Instruction::I16x8ReplaceLane(0)),
@@ -906,8 +901,15 @@ impl<'a> CodeEmitionCtx<'a> {
                 };
             }
             (8, 16) => {
+                self.add_instr(Instruction::V128Const(u128::MIN as i128));
                 self.add_instr(Instruction::V128Const(u128::MAX as i128));
                 emit_value(self)?;
+                self.add_instr(Instruction::LocalTee(LOCAL_TMP_I64));
+                self.add_instr(Instruction::I64Const(0));
+                self.add_instr(Instruction::I64GeS);
+                self.add_instr(Instruction::Select);
+                self.add_instr(Instruction::V128Const(u128::MAX as i128));
+                self.add_instr(Instruction::LocalGet(LOCAL_TMP_I64));
                 self.add_instr(Instruction::I64x2ReplaceLane(0));
             }
         }
@@ -1164,6 +1166,7 @@ impl<'a> CodeEmitionCtx<'a> {
         let target_size: u32 = match out.size {
             1 | 2 | 4 => 4,
             8 => 8,
+            16 => return Err(InstructionError::UnimplementedInstruction),
             _ => return Err(InstructionError::InvalidValueSize),
         };
         let is_i64 = target_size == 8;
@@ -1252,7 +1255,8 @@ impl<'a> CodeEmitionCtx<'a> {
                 sink.add_instr(op64);
                 Ok(())
             }),
-            _ => return Err(InstructionError::InvalidValueSize),
+            16 => Err(InstructionError::UnimplementedInstruction),
+            _ => Err(InstructionError::InvalidValueSize),
         }
     }
 
@@ -1296,6 +1300,7 @@ impl<'a> CodeEmitionCtx<'a> {
         let is_i64 = match a.size() {
             4 => false,
             8 => true,
+            16 => return Err(InstructionError::UnimplementedInstruction),
             _ => return Err(InstructionError::InvalidValueSize),
         };
 

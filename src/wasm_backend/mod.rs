@@ -18,6 +18,8 @@ mod wasm_module;
 // Function locals.
 const LOCAL_CPU: u32 = 0;
 const LOCAL_ADDR: u32 = 1;
+const LOCAL_TMP_I32: u32 = 2;
+const LOCAL_TMP_I64: u32 = 3;
 
 const MEMORY_HOST: u32 = 0;
 
@@ -355,10 +357,12 @@ enum WasmEnvFunction {
     Load16,
     Load32,
     Load64,
+    Load128,
     Store8,
     Store16,
     Store32,
     Store64,
+    Store128,
 }
 
 struct WasmEnvFunctionInfo {
@@ -432,6 +436,12 @@ impl WasmEnvFunction {
                 return_value: Some(ValType::I64),
                 creator: load64_js_func,
             },
+            WasmEnvFunction::Load128 => WasmEnvFunctionInfo {
+                name: "load128",
+                parameters: &[ValType::I64, ValType::I64],
+                return_value: Some(ValType::V128),
+                creator: load128_js_func,
+            },
             WasmEnvFunction::Store8 => WasmEnvFunctionInfo {
                 name: "store8",
                 parameters: &[ValType::I64, ValType::I64, ValType::I32],
@@ -455,6 +465,12 @@ impl WasmEnvFunction {
                 parameters: &[ValType::I64, ValType::I64, ValType::I64],
                 return_value: None,
                 creator: store64_js_func,
+            },
+            WasmEnvFunction::Store128 => WasmEnvFunctionInfo {
+                name: "store128",
+                parameters: &[ValType::I64, ValType::I64, ValType::V128],
+                return_value: None,
+                creator: store128_js_func,
             },
         }
     }
@@ -555,11 +571,13 @@ load_js_func!(load8_js_func, 1, u8, i32);
 load_js_func!(load16_js_func, 2, u16, i32);
 load_js_func!(load32_js_func, 4, u32, i32);
 load_js_func!(load64_js_func, 8, u64, i64);
+load_js_func!(load128_js_func, 16, u128, i128);
 
 store_js_func!(store8_js_func, 1, u8, i32);
 store_js_func!(store16_js_func, 2, u16, i32);
 store_js_func!(store32_js_func, 4, u32, i32);
 store_js_func!(store64_js_func, 8, u64, i64);
+store_js_func!(store128_js_func, 16, u128, i128);
 
 fn set_js_object(obj: &js_sys::Object, name: &str, value: JsValue) -> Result<bool, WasmJitError> {
     js_sys::Reflect::set(obj.as_ref(), &JsValue::from_str(name), &value)
