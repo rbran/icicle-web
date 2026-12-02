@@ -13,6 +13,8 @@ use icicle_cpu::Arch;
 use icicle_jit::JIT;
 use icicle_vm::Vm;
 
+include!(concat!(env!("OUT_DIR"), "/cases.rs"));
+
 /// A single test case, generated from `case.toml`.
 pub struct Case {
     pub name: &'static str,

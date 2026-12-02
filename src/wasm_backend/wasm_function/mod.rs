@@ -1,14 +1,12 @@
-use icicle_cpu::{
-    ExceptionCode, InternalError,
-    lifter::{Block, BlockExit, Target},
-};
+use icicle_cpu::lifter::{Block, BlockExit, Target};
+use icicle_cpu::{ExceptionCode, InternalError};
 use icicle_jit::custom_backend::{
     CPU_BLOCK_ID_OFFSET, CPU_BLOCK_OFFSET, CPU_FUEL_REMAINING_OFFSET,
 };
 use wasm_encoder::{BlockType, Function, Instruction, MemArg, ValType};
 
 use crate::wasm_backend::{
-    LOCAL_ADDR, LOCAL_CPU, MEMORY_HOST, WasmEnvFunction, wasm_module::ModuleCreationCtx,
+    MEMORY_HOST, PARAM_ADDR, PARAM_CPU, WasmEnvFunction, wasm_module::ModuleCreationCtx,
 };
 
 mod ops;
@@ -77,18 +75,18 @@ impl<'a> CodeEmitionCtx<'a> {
             .filter_map(|(i, (_block_id, block))| block.entry.map(|entry| (i, entry)));
         for (i, entry_point) in blocks {
             if self.module_ctx.debug {
-                self.add_instr(Instruction::LocalGet(LOCAL_CPU));
-                self.add_instr(Instruction::LocalGet(LOCAL_ADDR));
+                self.add_instr(Instruction::LocalGet(PARAM_CPU));
+                self.add_instr(Instruction::LocalGet(PARAM_ADDR));
                 self.add_instr(Instruction::I32Const(1));
                 self.add_instr(Instruction::Call(WasmEnvFunction::LogCpu as u32));
             }
 
-            self.add_instr(Instruction::LocalGet(LOCAL_ADDR));
+            self.add_instr(Instruction::LocalGet(PARAM_ADDR));
             self.add_instr(Instruction::I64Const(entry_point as i64));
             self.add_instr(Instruction::I64Eq);
             self.add_instr(Instruction::If(BlockType::Empty));
 
-            self.add_instr(Instruction::LocalGet(LOCAL_CPU));
+            self.add_instr(Instruction::LocalGet(PARAM_CPU));
             self.add_instr(Instruction::ReturnCall(
                 self.module_ctx.function_first_block_id.unwrap() + u32::try_from(i * 2).unwrap(),
             ));
@@ -99,7 +97,7 @@ impl<'a> CodeEmitionCtx<'a> {
             ExceptionCode::InvalidTarget,
             InternalError::CorruptedBlockMap as u64,
         );
-        self.add_instr(Instruction::LocalGet(LOCAL_ADDR));
+        self.add_instr(Instruction::LocalGet(PARAM_ADDR));
         self.add_instr(Instruction::Return);
     }
 
@@ -118,7 +116,7 @@ impl<'a> CodeEmitionCtx<'a> {
         self.emit_block_change(block_id.try_into().unwrap(), block.start);
 
         if self.module_ctx.debug {
-            self.add_instr(Instruction::LocalGet(LOCAL_CPU));
+            self.add_instr(Instruction::LocalGet(PARAM_CPU));
             self.add_instr(Instruction::I64Const(block.start as i64));
             self.add_instr(Instruction::I32Const(2));
             self.add_instr(Instruction::Call(WasmEnvFunction::LogCpu as u32));
@@ -146,7 +144,7 @@ impl<'a> CodeEmitionCtx<'a> {
         self.add_instr(Instruction::I64Const(block.num_instructions.into()));
         self.add_instr(Instruction::I64Sub);
         self.add_instr(Instruction::I64Store(fuel));
-        self.add_instr(Instruction::LocalGet(LOCAL_CPU));
+        self.add_instr(Instruction::LocalGet(PARAM_CPU));
         self.add_instr(Instruction::ReturnCall(function_code_idx));
     }
 
@@ -187,7 +185,7 @@ impl<'a> CodeEmitionCtx<'a> {
 
     fn emit_code(&mut self, _block_id: usize, block: &Block) {
         if self.module_ctx.debug {
-            self.add_instr(Instruction::LocalGet(LOCAL_CPU));
+            self.add_instr(Instruction::LocalGet(PARAM_CPU));
             self.add_instr(Instruction::I64Const(block.start as i64));
             self.add_instr(Instruction::I32Const(3));
             self.add_instr(Instruction::Call(WasmEnvFunction::LogCpu as u32));
@@ -271,7 +269,7 @@ impl<'a> CodeEmitionCtx<'a> {
                     .get(&idx_block)
                     .copied()
                 {
-                    self.add_instr(Instruction::LocalGet(LOCAL_CPU));
+                    self.add_instr(Instruction::LocalGet(PARAM_CPU));
                     self.add_instr(Instruction::ReturnCall(fun_idx));
                 } else {
                     self.emit_block_change(idx_block.try_into().unwrap(), current_addr);
@@ -292,7 +290,7 @@ impl<'a> CodeEmitionCtx<'a> {
                 if let pcode::Value::Const(addr, _) = target {
                     if let Some(fun_idx) = self.module_ctx.entry_points.as_ref().unwrap().get(&addr)
                     {
-                        self.add_instr(Instruction::LocalGet(LOCAL_CPU));
+                        self.add_instr(Instruction::LocalGet(PARAM_CPU));
                         self.add_instr(Instruction::ReturnCall(*fun_idx));
                         return Ok(());
                     }

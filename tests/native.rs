@@ -4,4 +4,4 @@
 
 #![cfg(not(target_family = "wasm"))]
 
-include!(concat!(env!("OUT_DIR"), "/cases.rs"));
+include!(concat!(env!("OUT_DIR"), "/run_tests.rs"));

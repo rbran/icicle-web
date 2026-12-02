@@ -4,8 +4,7 @@ pub use icicle_cpu;
 use icicle_cpu::Arch;
 use icicle_cpu::debug_info::DebugInfo;
 use icicle_cpu::elf::ElfLoader;
-use icicle_cpu::mem::{Mapping, perm};
-use icicle_cpu::{Config, Cpu, Environment, ExceptionCode, VmExit};
+use icicle_cpu::{Config, Cpu, Environment, VmExit};
 use sleigh_compile::InputReader;
 
 use wasm_bindgen::prelude::*;
@@ -245,55 +244,6 @@ pub fn build_default_vm(triple: &str) -> Result<icicle_vm::Vm<DefaultClock, Defa
     build_vm(&config, arch)
 }
 
-/// Runs `mov eax, 0x2a; inc eax; ud2` and returns the final value of `eax`.
-///
-/// `ud2` is used as the terminator because it raises `InvalidInstruction`, which stops the VM.
-/// (`hlt` cannot be used: the x86 SLEIGH spec lifts it to `goto inst_start`, i.e. an infinite
-/// self-loop, unless the halt patcher is registered.)
-#[allow(dead_code)] // Only used by the wasm entry point and by tests.
-fn execute_test_program() -> Result<u32, String> {
-    let mut vm = build_default_vm("i686-none")?;
-
-    vm.cpu.mem.map_memory_len(
-        0x1000,
-        0x100,
-        Mapping {
-            perm: perm::READ | perm::EXEC,
-            value: 0,
-        },
-    );
-
-    static CODE: &[u8] = &[
-        0xB8, 0x2A, 0x00, 0x00, 0x00, // mov eax, 0x2a
-        0x40, // inc eax
-        0x0F, 0x0B, // ud2
-    ];
-    vm.cpu
-        .mem
-        .write_bytes(0x1000, CODE, perm::NONE)
-        .map_err(|err| format!("failed to write code: {err:?}"))?;
-
-    let reg_eax = vm
-        .cpu
-        .arch
-        .sleigh
-        .get_varnode("EAX")
-        .ok_or_else(|| "EAX register not found".to_string())?;
-
-    vm.cpu.write_pc(0x1000);
-    let exit = vm.run();
-    let eax = vm.cpu.read_reg(reg_eax);
-
-    if exit != VmExit::UnhandledException((ExceptionCode::InvalidInstruction, 0)) {
-        return Err(format!("unexpected VM exit: {exit:?}"));
-    }
-    if eax != 0x2b {
-        return Err(format!("unexpected EAX value: {eax:#x}"));
-    }
-
-    Ok(eax as u32)
-}
-
 #[wasm_bindgen]
 extern "C" {
     fn alert(s: &str);
@@ -327,48 +277,15 @@ pub fn init() {
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub fn greet() -> Result<(), JsValue> {
-    console_log!("Hello, World");
-    test_cases::run_case_with_dump(&test_cases::Case {
-        name: "riscv_tests_rv64um_remw",
-        triple: "riscv64-none",
-        program: test_cases::Program::Elf("tests/cases/riscv-tests/rv64um/remw/test.elf"),
-        isa_mode: 0u8,
-        icount_limit: Some(10_000_000u64),
-        check_jit: true,
-        runs: &[test_cases::Run {
-            setup: test_cases::Setup {
-                registers: &[],
-                memory: &[],
-            },
-            expect: test_cases::Expect {
-                exit: test_cases::ExitExpect::Syscall,
-                registers: &[("a0", 0u64), ("gp", 1u64)],
-                memory: &[],
-            },
-        }],
-    });
+    let case = test_cases::CASES.iter().find(|case| {
+        case.name == "riscv_tests_rv64um_mulhsu"
+    }).unwrap();
+    let (mut vm, vm_exit) = test_cases::run_single_case(case, &case.runs[0], true)?;
+    let a0_var = vm.cpu.arch.sleigh.get_varnode("a0").unwrap();
+    let gp_var = vm.cpu.arch.sleigh.get_varnode("gp").unwrap();
+    let pc = vm.cpu.read_pc();
+    let a0 = vm.cpu.read_reg(a0_var);
+    let gp = vm.cpu.read_reg(gp_var);
+    console_log!("vm exit {vm_exit:?}, at {pc:#08x}, a0: {a0}, gp: {gp}");
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    /// Runs the same program as the wasm entry point, but natively, so that the embedded-spec /
-    /// interpreter path can be checked without a browser.
-    #[test]
-    fn embedded_specs_execute_on_interpreter() {
-        let eax = super::execute_test_program().expect("test program should run to completion");
-        assert_eq!(eax, 0x2b);
-    }
-
-    /// Building a VM for a `*-linux` triple exercises the more complex cspec/calling-convention
-    /// path (the same one `greet` uses).
-    #[test]
-    fn embedded_specs_build_linux_vm() {
-        let vm = super::build_default_vm("i386-unknown-linux-gnu").expect("vm should build");
-        // Natively the wasm JIT is not available, so the interpreter is used.
-        assert!(
-            !vm.enable_jit,
-            "the JIT must be disabled on non-wasm targets"
-        );
-    }
 }

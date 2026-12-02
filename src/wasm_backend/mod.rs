@@ -16,10 +16,11 @@ mod wasm_function;
 mod wasm_module;
 
 // Function locals.
-const LOCAL_CPU: u32 = 0;
-const LOCAL_ADDR: u32 = 1;
-const LOCAL_TMP_I32: u32 = 2;
-const LOCAL_TMP_I64: u32 = 3;
+const PARAM_CPU: u32 = 0;
+const PARAM_ADDR: u32 = 1;
+
+const LOCAL_TMP_I32: u32 = 0;
+const LOCAL_TMP_I64: u32 = 1;
 
 const MEMORY_HOST: u32 = 0;
 
@@ -252,7 +253,7 @@ impl icicle_jit::JIT for WasmJit {
     }
 
     fn compile(&mut self, target: &CompilationTarget) -> Result<(), Self::Error> {
-        let (_, jit_instance) = compile(self, target, false)?;
+        let (_, jit_instance) = compile(self, target, false).unwrap();
         let jit_instance = Arc::new(jit_instance);
 
         for idx in target.targets {
@@ -622,7 +623,7 @@ fn compile(
             .print(&bytes, &mut wasmprinter::PrintFmtWrite(dump))
             .map_err(|e| WasmJitError(format!("unable to generate WAT from module: {e:?}")))?;
     }
-    let instance = instantiate(&bytes, &jit.imports)?;
+    let instance = instantiate(&bytes, &jit.imports, target)?;
     let run_func = entry_function_from_instance(&instance)?;
     let jit_instance = JitBlockInstance {
         _wasm: instance,
@@ -650,15 +651,21 @@ fn imports_object() -> Result<js_sys::Object, WasmJitError> {
 }
 
 /// Compiles and instantiates `bytes`, returning the exported function for each entry point.
-fn instantiate(bytes: &[u8], imports: &js_sys::Object) -> Result<Instance, WasmJitError> {
+fn instantiate(
+    bytes: &[u8],
+    imports: &js_sys::Object,
+    target: &CompilationTarget,
+) -> Result<Instance, WasmJitError> {
     let buffer = js_sys::Uint8Array::from(bytes);
     let module = js_sys::WebAssembly::Module::new(buffer.as_ref()).map_err(|err| {
-        WasmJitError(format!("failed to compile wasm module: {}", describe(&err)))
+        let blocks = target.iter().map(|(id, b)| (id, b.start)).collect::<Vec<_>>();
+        WasmJitError(format!("failed to compile wasm module {blocks:x?}: {}", describe(&err)))
     })?;
 
     let instance = js_sys::WebAssembly::Instance::new(&module, imports).map_err(|err| {
+        let blocks = target.iter().map(|(id, b)| (id, b.start)).collect::<Vec<_>>();
         WasmJitError(format!(
-            "failed to instantiate wasm module: {}",
+            "failed to instantiate wasm module {blocks:x?}: {}",
             describe(&err)
         ))
     })?;

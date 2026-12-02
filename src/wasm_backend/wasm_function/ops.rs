@@ -5,7 +5,7 @@ use icicle_jit::custom_backend::{CPU_EXCEPTION_CODE_OFFSET, CPU_EXCEPTION_VALUE_
 use wasm_encoder::{BlockType, Instruction, MemArg, ValType};
 
 use crate::wasm_backend::{
-    LOCAL_CPU, LOCAL_TMP_I32, LOCAL_TMP_I64, MEMORY_HOST, WasmEnvFunction,
+    PARAM_CPU, LOCAL_TMP_I32, LOCAL_TMP_I64, MEMORY_HOST, WasmEnvFunction,
     wasm_function::{CodeEmitionCtx, InstructionError},
 };
 
@@ -39,7 +39,7 @@ pub fn arg_offset(id: u16) -> u64 {
 
 impl<'a> CodeEmitionCtx<'a> {
     pub fn emit_cpu_for_load_store(&mut self) {
-        self.add_instr(Instruction::LocalGet(LOCAL_CPU));
+        self.add_instr(Instruction::LocalGet(PARAM_CPU));
         #[cfg(target_arch = "wasm32")]
         self.add_instr(Instruction::I32WrapI64);
     }
@@ -99,12 +99,15 @@ impl<'a> CodeEmitionCtx<'a> {
         let pre_instruction_len = self.instructions.len();
         match self.emit_wasm_instruction(current_addr, current_offset, inst) {
             Ok(()) => {}
-            // TODO check error types
-            Err(_) => {
+            Err(InstructionError::UnimplementedInstruction) => {
                 // discard any incomplete instruction
                 self.instructions.truncate(pre_instruction_len);
                 // run the interpret version
                 self.emit_interpret(*current_addr, current_offset, inst);
+            }
+            Err(InstructionError::InvalidValueSize)
+            | Err(InstructionError::UnexpectedInstruction) => {
+                todo!();
             }
         }
     }
@@ -118,7 +121,7 @@ impl<'a> CodeEmitionCtx<'a> {
     ) {
         // The CPU state is kept in linear memory, so there is no register cache to flush before
         // handing the instruction to the interpreter.
-        self.add_instr(Instruction::LocalGet(LOCAL_CPU));
+        self.add_instr(Instruction::LocalGet(PARAM_CPU));
         for word in icicle_jit::runtime::pack_instruction(*inst) {
             self.add_instr(Instruction::I64Const(word as i64));
         }
@@ -412,7 +415,7 @@ impl<'a> CodeEmitionCtx<'a> {
             _ => return Err(InstructionError::InvalidValueSize),
         };
         self.emit_store(out, false, |sink| {
-            sink.add_instr(Instruction::LocalGet(LOCAL_CPU));
+            sink.add_instr(Instruction::LocalGet(PARAM_CPU));
             sink.emit_icicle_addr(addr)?;
             sink.add_instr(Instruction::Call(func as u32));
             Ok(())
@@ -437,7 +440,7 @@ impl<'a> CodeEmitionCtx<'a> {
             16 => WasmEnvFunction::Store128,
             _ => return Err(InstructionError::InvalidValueSize),
         };
-        self.add_instr(Instruction::LocalGet(LOCAL_CPU));
+        self.add_instr(Instruction::LocalGet(PARAM_CPU));
         self.emit_icicle_addr(addr)?;
         self.emit_value(value)?;
         self.add_instr(Instruction::Call(func as u32));
@@ -887,12 +890,11 @@ impl<'a> CodeEmitionCtx<'a> {
                 self.add_instr(Instruction::V128Const(u128::MIN as i128));
                 self.add_instr(Instruction::V128Const(u128::MAX as i128));
                 emit_value(self)?;
-                self.add_instr(Instruction::LocalTee(LOCAL_TMP_I32));
+                self.add_instr(Instruction::LocalTee(LOCAL_TMP_I32 + 1));
                 self.add_instr(Instruction::I32Const(0));
                 self.add_instr(Instruction::I64GeS);
                 self.add_instr(Instruction::Select);
-                self.add_instr(Instruction::V128Const(u128::MAX as i128));
-                self.add_instr(Instruction::LocalGet(LOCAL_TMP_I32));
+                self.add_instr(Instruction::LocalGet(LOCAL_TMP_I32 + 1));
                 match src_len {
                     1 => self.add_instr(Instruction::I8x16ReplaceLane(0)),
                     2 => self.add_instr(Instruction::I16x8ReplaceLane(0)),
@@ -904,12 +906,11 @@ impl<'a> CodeEmitionCtx<'a> {
                 self.add_instr(Instruction::V128Const(u128::MIN as i128));
                 self.add_instr(Instruction::V128Const(u128::MAX as i128));
                 emit_value(self)?;
-                self.add_instr(Instruction::LocalTee(LOCAL_TMP_I64));
+                self.add_instr(Instruction::LocalTee(LOCAL_TMP_I64 + 1));
                 self.add_instr(Instruction::I64Const(0));
                 self.add_instr(Instruction::I64GeS);
                 self.add_instr(Instruction::Select);
-                self.add_instr(Instruction::V128Const(u128::MAX as i128));
-                self.add_instr(Instruction::LocalGet(LOCAL_TMP_I64));
+                self.add_instr(Instruction::LocalGet(LOCAL_TMP_I64 + 1));
                 self.add_instr(Instruction::I64x2ReplaceLane(0));
             }
         }
