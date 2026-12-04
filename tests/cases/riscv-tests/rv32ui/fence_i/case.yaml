@@ -1,14 +1,13 @@
 name: riscv_tests_rv32ui_fence_i
 triple: riscv32-none
 program: !Elf
+  writable_text: true
   build: !RiscVTests
     word_size: B32
     features:
       i: true
       m: true
       a: true
-      f: false
-      d: false
       c: true
 isa_mode: 0
 icount_limit: 1000000
@@ -23,4 +22,6 @@ runs:
   - name: gp
     value: 1
   expected_memory: []
-user_ops: []
+user_ops:
+ - sleigh_name: fence.i
+   function_name: nop_user_op

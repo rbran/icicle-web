@@ -1,15 +1,11 @@
 name: riscv_tests_rv64ui_fence_i
 triple: riscv64-none
 program: !Elf
+  writable_text: true
   build: !RiscVTests
     word_size: B64
     features:
       i: true
-      m: false
-      a: false
-      f: false
-      d: false
-      c: false
 isa_mode: 0
 icount_limit: 1000000
 check_jit: true
@@ -23,4 +19,6 @@ runs:
   - name: gp
     value: 1
   expected_memory: []
-user_ops: []
+user_ops:
+ - sleigh_name: fence.i
+   function_name: nop_user_op

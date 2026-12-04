@@ -1,7 +1,4 @@
-//! Shared harness for the emulator test corpus.
-//!
-//! `build.rs` discovers cases in `tests/cases/**/case.toml` and emits `$OUT_DIR/cases.rs`.
-//! Both `tests/web.rs` (wasm) and `tests/native.rs` include that file and call [`run_case`].
+mod user_ops;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -9,10 +6,13 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use crate::icicle_cpu::mem::{Mapping, perm};
 use crate::icicle_cpu::{Environment, ExceptionCode, VmExit};
-use crate::{DefaultClock, DefaultElfReader, DefaultJit, TestVm, build_arch, build_config, build_vm};
-use icicle_cpu::Arch;
+use crate::{
+    DefaultClock, DefaultElfReader, DefaultJit, TestVm, build_arch, build_config, build_vm,
+};
+use icicle_cpu::{Arch, Cpu};
 use icicle_jit::JIT;
 use icicle_vm::Vm;
+use icicle_vm::linux::LinuxCpu;
 use test_cases::{Case, ExitExpect, MemoryValue, Program, RegisterValue, Run};
 
 /// Runs every run of a case, building a fresh VM for each one.
@@ -63,8 +63,14 @@ pub fn run_single_case(
     vm.icount_limit = u64::MAX;
     vm.next_timer = u64::MAX;
 
+    for user_op in &case.user_ops {
+        let userop_idx = vm.cpu.sleigh().get_userop(&user_op.sleigh_name).unwrap();
+        let userop = userop_by_name(&user_op.function_name).unwrap();
+        vm.cpu.set_helper(userop_idx, userop);
+    }
+
     match &case.program {
-        Program::Elf { build: _ } => {
+        Program::Elf(_) => {
             vm.set_env(DefaultElfReader::default());
             vm.env
                 .as_mut_any()
@@ -314,4 +320,11 @@ fn data_to_bytes(data: &str) -> Vec<u8> {
             ((a - b'0') << 4) | (b - b'0')
         })
         .collect()
+}
+
+pub fn userop_by_name(name: &str) -> Option<fn(&mut Cpu, pcode::VarNode, [pcode::Value; 2])> {
+    match name {
+        "nop_user_op" => Some(user_ops::nop_user_op),
+        _ => None,
+    }
 }

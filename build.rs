@@ -15,6 +15,7 @@ use std::process::Command;
 
 use test_cases::BuildKind;
 use test_cases::Case;
+use test_cases::ElfOptions;
 use test_cases::Program;
 use test_cases::QemuCompileOptions;
 use test_cases::RiscVCompileOptions;
@@ -37,7 +38,10 @@ fn main() {
     // Generate one test function per case; each builds its own VM (and parses its SLEIGH spec).
     let test_tokens = cases.iter().map(|(case_path, case)| {
         let function = format_ident!("test_{}", sanitize(&case.name));
-        let case_path = case_path.strip_prefix(&manifest_dir).unwrap().to_string_lossy();
+        let case_path = case_path
+            .strip_prefix(&manifest_dir)
+            .unwrap()
+            .to_string_lossy();
         quote! {
             #[cfg_attr(target_family = "wasm", wasm_bindgen_test)]
             #[cfg_attr(not(target_family = "wasm"), test)]
@@ -69,18 +73,19 @@ fn visit(dir: &Path, cases: &mut Vec<(PathBuf, Case)>) {
 }
 
 fn build_case(manifest_dir: &Path, case_path: &Path, case: &Case) {
-    match &case.program {
-        Program::Elf {
-            build: BuildKind::I686(file),
-        } => build_i686(manifest_dir, case_path, case, &file),
-        Program::Elf {
-            build: BuildKind::Qemu(options),
-        } => build_qemu(manifest_dir, case_path, case, options),
-        Program::Elf {
-            build: BuildKind::RiscVTests(options),
-        } => build_riscv_tests(manifest_dir, case_path, options),
+    let elf_options = match &case.program {
+        Program::Elf(options) => options,
         // Nothing to build
         Program::Raw(_) => return,
+    };
+
+    match &elf_options.build {
+        // NOTE ASM (I686) and Qemu don't implement Writable Text yet
+        BuildKind::I686(file) => build_i686(manifest_dir, case_path, case, &file),
+        BuildKind::Qemu(options) => build_qemu(manifest_dir, case_path, case, options),
+        BuildKind::RiscVTests(options) => {
+            build_riscv_tests(manifest_dir, case_path, elf_options, options)
+        }
     }
 }
 
@@ -151,16 +156,20 @@ fn build_qemu(manifest_dir: &Path, case_path: &Path, _case: &Case, options: &Qem
     run(cmd)
 }
 
-fn build_riscv_tests(manifest_dir: &Path, case_path: &Path, options: &RiscVCompileOptions) {
+fn build_riscv_tests(
+    manifest_dir: &Path,
+    case_path: &Path,
+    elf_options: &ElfOptions,
+    options: &RiscVCompileOptions,
+) {
     let elf = case_path.parent().unwrap().join("test.elf");
     if elf.exists() {
         return;
     }
 
-    let compiler = find_clang();
     let source = case_path.parent().unwrap().join("test.S");
 
-    let mut cmd = Command::new(&compiler);
+    let mut cmd = Command::new("clang");
     cmd.arg(format!("--target={}", options.target()));
     cmd.args(options.flags());
     cmd.args([
@@ -175,7 +184,11 @@ fn build_riscv_tests(manifest_dir: &Path, case_path: &Path, options: &RiscVCompi
     cmd.arg("-I");
     cmd.arg(manifest_dir.join("tests/riscv-tests/macros/scalar/"));
     cmd.arg("-T");
-    cmd.arg(manifest_dir.join("tests/riscv-tests/env/p/link.ld"));
+    if elf_options.writable_text {
+        cmd.arg(manifest_dir.join("tests/riscv-tests/env/p/link-writable.ld"));
+    } else {
+        cmd.arg(manifest_dir.join("tests/riscv-tests/env/p/link.ld"));
+    }
     cmd.arg("-o");
     cmd.arg(elf);
     cmd.arg(source);
@@ -190,8 +203,8 @@ fn compile_qemu(
     options: &QemuCompileOptions,
 ) {
     let compiler = match options.compiler {
-        test_cases::Compiler::Gcc => "gcc".into(),
-        test_cases::Compiler::Clang => find_clang(),
+        test_cases::Compiler::Gcc => "gcc",
+        test_cases::Compiler::Clang => "clang",
     };
     let mut cmd = Command::new(&compiler);
     if options.compiler != test_cases::Compiler::Gcc
@@ -222,48 +235,6 @@ fn compile_qemu(
     cmd.arg("-o");
     cmd.arg(obj);
     run(cmd)
-}
-
-/// Pick a clang whose resource dir contains the builtin headers.
-///
-/// The nix-wrapped clang is single-target and lacks the cross-target resource dir, so prefer an
-/// unwrapped clang (e.g. `clang-unwrapped` from the dev shell).
-fn find_clang() -> String {
-    if let Ok(c) = env::var("CLANG") {
-        if clang_has_headers(&c) {
-            return c;
-        }
-    }
-    if let Ok(entries) = fs::read_dir("/nix/store") {
-        let mut candidates: Vec<PathBuf> = entries
-            .filter_map(|e| e.ok())
-            .map(|e| e.path().join("bin/clang"))
-            .filter(|p| p.exists())
-            // Skip nix `clang-wrapper` binaries: they inject host flags and are single-target.
-            .filter(|p| !p.to_string_lossy().contains("wrapper"))
-            .collect();
-        candidates.sort();
-        for c in candidates {
-            let c = c.to_string_lossy().into_owned();
-            if clang_has_headers(&c) {
-                return c;
-            }
-        }
-    }
-    "clang".to_string()
-}
-
-fn clang_has_headers(clang: &str) -> bool {
-    Command::new(clang)
-        .arg("-print-resource-dir")
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| {
-            let res = String::from_utf8_lossy(&o.stdout).trim().to_string();
-            Path::new(&res).join("include/stddef.h").exists()
-        })
-        .unwrap_or(false)
 }
 
 fn run(mut cmd: Command) {
