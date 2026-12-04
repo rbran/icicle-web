@@ -1,0 +1,43 @@
+name: arm_0036
+triple: arm-none
+program: !Raw
+  base: 0
+  data: b2fbf3f2
+isa_mode: 1
+icount_limit: 1
+check_jit: true
+runs:
+- start_registers:
+  - name: r2
+    value: 9320
+  - name: r3
+    value: 4660
+  start_memory: []
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: r2
+    value: 2
+  expected_memory: []
+- start_registers:
+  - name: r2
+    value: 1234
+  - name: r3
+    value: 0
+  start_memory: []
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: r2
+    value: 0
+  expected_memory: []
+- start_registers:
+  - name: r0
+    value: 4294857296
+  - name: r1
+    value: 1000
+  start_memory: []
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: r0
+    value: 4294857296
+  expected_memory: []
+user_ops: []

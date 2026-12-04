@@ -1,0 +1,19 @@
+name: arm_0044
+triple: arm-none
+program: !Raw
+  base: 69632
+  data: bff32f8f
+isa_mode: 1
+icount_limit: 1
+check_jit: true
+runs:
+- start_registers:
+  - name: exclusive_addr
+    value: 4096
+  start_memory: []
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: exclusive_addr
+    value: 4294967295
+  expected_memory: []
+user_ops: []

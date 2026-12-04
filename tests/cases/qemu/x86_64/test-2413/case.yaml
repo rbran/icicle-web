@@ -1,0 +1,19 @@
+name: qemu_x86_64_test-2413
+triple: x86_64-none
+program: !Elf
+  build: !Qemu
+    compiler: !Gcc
+    target: !X86
+      word_size: B64
+isa_mode: 0
+icount_limit: null
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Terminated
+  expected_registers:
+  - name: RAX
+    value: 0
+  expected_memory: []
+user_ops: []

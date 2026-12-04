@@ -1,0 +1,44 @@
+name: arm_0043
+triple: arm-none
+program: !Raw
+  base: 69632
+  data: 46e80033
+isa_mode: 1
+icount_limit: 1
+check_jit: true
+runs:
+- start_registers:
+  - name: exclusive_addr
+    value: 4096
+  - name: r3
+    value: 16909060
+  - name: r6
+    value: 4096
+  start_memory:
+  - base: 4096
+    data: aaaaaaaa
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: r3
+    value: 0
+  expected_memory:
+  - base: 4096
+    data: '04030201'
+- start_registers:
+  - name: exclusive_addr
+    value: 8192
+  - name: r3
+    value: 16909060
+  - name: r6
+    value: 4096
+  start_memory:
+  - base: 4096
+    data: aaaaaaaa
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: r3
+    value: 1
+  expected_memory:
+  - base: 4096
+    data: aaaaaaaa
+user_ops: []

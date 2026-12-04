@@ -1,0 +1,35 @@
+name: arm_0014
+triple: arm-none
+program: !Raw
+  base: 0
+  data: 2de9f041
+isa_mode: 1
+icount_limit: 1
+check_jit: true
+runs:
+- start_registers:
+  - name: lr
+    value: 305419896
+  - name: r4
+    value: 4
+  - name: r5
+    value: 5
+  - name: r6
+    value: 6
+  - name: r7
+    value: 7
+  - name: r8
+    value: 8
+  - name: sp
+    value: 4120
+  start_memory:
+  - base: 4096
+    data: '000000000000000000000000000000000000000000000000'
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: sp
+    value: 4096
+  expected_memory:
+  - base: 4096
+    data: '040000000500000006000000070000000800000078563412'
+user_ops: []

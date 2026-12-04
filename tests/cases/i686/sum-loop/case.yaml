@@ -1,0 +1,9 @@
+name: sum-loop
+triple: i686-none
+program: !Elf
+  build: !I686 sum-loop
+isa_mode: 0
+icount_limit: 100
+check_jit: true
+runs: []
+user_ops: []

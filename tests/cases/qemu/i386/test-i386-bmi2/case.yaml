@@ -1,0 +1,20 @@
+name: qemu_i386_test-i386-bmi2
+triple: i686-none
+program: !Elf
+  build: !Qemu
+    compiler: !Gcc
+    target: !X86
+      word_size: B32
+      bmi2: true
+isa_mode: 0
+icount_limit: null
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Terminated
+  expected_registers:
+  - name: EAX
+    value: 0
+  expected_memory: []
+user_ops: []

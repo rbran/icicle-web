@@ -1,0 +1,21 @@
+name: arm_0019
+triple: arm-none
+program: !Raw
+  base: 0
+  data: '0e48'
+isa_mode: 1
+icount_limit: 1
+check_jit: true
+runs:
+- start_registers:
+  - name: r0
+    value: 0
+  start_memory:
+  - base: 60
+    data: '34120000'
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: r0
+    value: 4660
+  expected_memory: []
+user_ops: []

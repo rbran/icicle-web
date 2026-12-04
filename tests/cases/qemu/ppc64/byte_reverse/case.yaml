@@ -1,0 +1,17 @@
+name: qemu_ppc64_byte_reverse
+triple: powerpc64-none
+program: !Elf
+  build: !Qemu
+    target: PowerPC
+isa_mode: 0
+icount_limit: null
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Terminated
+  expected_registers:
+  - name: r3
+    value: 0
+  expected_memory: []
+user_ops: []

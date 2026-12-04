@@ -1,0 +1,26 @@
+name: riscv_tests_rv64ud_recoding
+triple: riscv64-none
+program: !Elf
+  build: !RiscVTests
+    word_size: B64
+    features:
+      i: true
+      m: false
+      a: false
+      f: true
+      d: true
+      c: false
+isa_mode: 0
+icount_limit: 1000000
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Syscall
+  expected_registers:
+  - name: a0
+    value: 0
+  - name: gp
+    value: 1
+  expected_memory: []
+user_ops: []

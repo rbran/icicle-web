@@ -1,0 +1,27 @@
+name: arm_0024
+triple: arm-none
+program: !Raw
+  base: 69632
+  data: 13f44073
+isa_mode: 1
+icount_limit: 1
+check_jit: true
+runs:
+- start_registers:
+  - name: NG
+    value: 1
+  - name: ZR
+    value: 1
+  - name: r3
+    value: 24321852
+  start_memory: []
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: NG
+    value: 0
+  - name: ZR
+    value: 0
+  - name: r3
+    value: 768
+  expected_memory: []
+user_ops: []

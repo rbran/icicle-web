@@ -1,0 +1,26 @@
+name: riscv_tests_rv32uf_move
+triple: riscv32-none
+program: !Elf
+  build: !RiscVTests
+    word_size: B32
+    features:
+      i: true
+      m: true
+      a: true
+      f: true
+      d: false
+      c: true
+isa_mode: 0
+icount_limit: 1000000
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Syscall
+  expected_registers:
+  - name: a0
+    value: 0
+  - name: gp
+    value: 1
+  expected_memory: []
+user_ops: []

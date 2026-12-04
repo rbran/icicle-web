@@ -1,0 +1,21 @@
+name: riscv64_0013
+triple: riscv64-none
+program: !Raw
+  base: 0
+  data: 2fa00708
+isa_mode: 0
+icount_limit: 1
+check_jit: true
+runs:
+- start_registers:
+  - name: a5
+    value: 65536
+  start_memory:
+  - base: 65536
+    data: '00010203'
+  expected_exit: InstructionLimit
+  expected_registers: []
+  expected_memory:
+  - base: 65536
+    data: '00000000'
+user_ops: []

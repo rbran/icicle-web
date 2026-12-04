@@ -1,0 +1,17 @@
+name: qemu_arm_test-arm-opt-ror
+triple: arm-none
+program: !Elf
+  build: !Qemu
+    target: Arm
+isa_mode: 0
+icount_limit: null
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Terminated
+  expected_registers:
+  - name: r0
+    value: 0
+  expected_memory: []
+user_ops: []

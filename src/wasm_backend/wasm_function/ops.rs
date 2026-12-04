@@ -5,7 +5,7 @@ use icicle_jit::custom_backend::{CPU_EXCEPTION_CODE_OFFSET, CPU_EXCEPTION_VALUE_
 use wasm_encoder::{BlockType, Instruction, MemArg, ValType};
 
 use crate::wasm_backend::{
-    PARAM_CPU, LOCAL_TMP_I32, LOCAL_TMP_I64, MEMORY_HOST, WasmEnvFunction,
+    LOCAL_TMP_I32, LOCAL_TMP_I64, MEMORY_HOST, PARAM_CPU, WasmEnvFunction,
     wasm_function::{CodeEmitionCtx, InstructionError},
 };
 
@@ -105,6 +105,12 @@ impl<'a> CodeEmitionCtx<'a> {
                 // run the interpret version
                 self.emit_interpret(*current_addr, current_offset, inst);
             }
+            Err(InstructionError::InvalidInstruction) => {
+                self.emit_exception_write_const(ExceptionCode::InvalidInstruction, 0);
+                self.add_instr(Instruction::I64Const(*current_addr as i64));
+                self.add_instr(Instruction::Return);
+            }
+
             Err(InstructionError::InvalidValueSize)
             | Err(InstructionError::UnexpectedInstruction) => {
                 todo!();
@@ -330,8 +336,9 @@ impl<'a> CodeEmitionCtx<'a> {
             | pcode::Op::Indirect
             | pcode::Op::Branch(_)
             | pcode::Op::PcodeBranch(_)
-            | pcode::Op::PcodeLabel(_)
-            | pcode::Op::Invalid => return Err(InstructionError::UnexpectedInstruction),
+            | pcode::Op::PcodeLabel(_) => return Err(InstructionError::UnexpectedInstruction),
+
+            pcode::Op::Invalid => return Err(InstructionError::InvalidInstruction),
         }
         Ok(())
     }

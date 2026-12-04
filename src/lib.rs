@@ -120,7 +120,7 @@ impl ElfLoader for HttpGetFile {
     }
 }
 
-fn get_file(path: &Path) -> std::io::Result<Vec<u8>> {
+pub fn get_file(path: &Path) -> std::io::Result<Vec<u8>> {
     use std::io::{Error, ErrorKind};
 
     let url = path
@@ -277,10 +277,17 @@ pub fn init() {
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub fn greet() -> Result<(), JsValue> {
-    let case = test_cases::CASES.iter().find(|case| {
-        case.name == "riscv_tests_rv64um_mulhsu"
-    }).unwrap();
-    let (mut vm, vm_exit) = test_cases::run_single_case(case, &case.runs[0], true)?;
+    let data = get_file(Path::new(
+        "tests/cases/riscv-tests/rv64ui/fence_i/case.yaml",
+    ))
+    .unwrap();
+    let case = serde_yaml::from_slice(&data).unwrap();
+    let (mut vm, vm_exit) = test_cases::run_single_case(
+        Path::new("tests/cases/riscv-tests/rv64ui/fence_i"),
+        &case,
+        &case.runs[0],
+        true,
+    )?;
     let a0_var = vm.cpu.arch.sleigh.get_varnode("a0").unwrap();
     let gp_var = vm.cpu.arch.sleigh.get_varnode("gp").unwrap();
     let pc = vm.cpu.read_pc();

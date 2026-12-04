@@ -21,6 +21,7 @@ pub struct CodeEmitionCtx<'a> {
 pub enum InstructionError {
     UnimplementedInstruction,
     UnexpectedInstruction,
+    InvalidInstruction,
     InvalidValueSize,
 }
 

@@ -1,0 +1,32 @@
+name: aarch64_0029
+triple: aarch64-none
+program: !Raw
+  base: 134217728
+  data: 0000e31e
+isa_mode: 0
+icount_limit: 1
+check_jit: true
+runs:
+- start_registers:
+  - name: s0
+    value: 43690
+  - name: x0
+    value: 1234
+  start_memory: []
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: h0
+    value: 25810
+  expected_memory: []
+- start_registers:
+  - name: s0
+    value: 43690
+  - name: x0
+    value: 61440
+  start_memory: []
+  expected_exit: InstructionLimit
+  expected_registers:
+  - name: h0
+    value: 31616
+  expected_memory: []
+user_ops: []
