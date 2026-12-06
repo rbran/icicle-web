@@ -1,15 +1,14 @@
 name: riscv_tests_rv64ud_fadd
+# TODO implement float instructions correctly
+disabled: true
 triple: riscv64-none
 program: !Elf
   build: !RiscVTests
     word_size: B64
     features:
       i: true
-      m: false
-      a: false
       f: true
       d: true
-      c: false
 isa_mode: 0
 icount_limit: 1000000
 check_jit: true

@@ -5,11 +5,6 @@ program: !Elf
     word_size: B64
     features:
       i: true
-      m: false
-      a: false
-      f: false
-      d: false
-      c: false
 isa_mode: 0
 icount_limit: 1000000
 check_jit: true

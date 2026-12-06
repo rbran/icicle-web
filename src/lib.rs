@@ -18,7 +18,9 @@ pub use wasm_backend::WasmJit;
 
 #[cfg(target_arch = "wasm32")]
 pub type DefaultJit = WasmJit;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "cranelift"))]
+pub type DefaultJit = icicle_jit::cranelift_backend::JIT;
+#[cfg(all(not(target_arch = "wasm32"), not(feature = "cranelift")))]
 pub type DefaultJit = icicle_jit::dummy_backend::JIT;
 
 /// The clock used by [`build_vm`].
@@ -277,17 +279,12 @@ pub fn init() {
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub fn greet() -> Result<(), JsValue> {
-    let data = get_file(Path::new(
-        "tests/cases/riscv-tests/rv64ui/fence_i/case.yaml",
-    ))
-    .unwrap();
+    let path = Path::new("tests/cases/riscv64/riscv64_0014/case.yaml");
+    let data = get_file(path).unwrap();
     let case = serde_yaml::from_slice(&data).unwrap();
-    let (mut vm, vm_exit) = test_cases::run_single_case(
-        Path::new("tests/cases/riscv-tests/rv64ui/fence_i"),
-        &case,
-        &case.runs[0],
-        true,
-    )?;
+    let mut vm = test_cases::build_vm_for_test(&case).unwrap();
+    let vm_exit =
+        test_cases::run_single_case(&mut vm, path.parent().unwrap(), &case, &case.runs[0], true)?;
     let a0_var = vm.cpu.arch.sleigh.get_varnode("a0").unwrap();
     let gp_var = vm.cpu.arch.sleigh.get_varnode("gp").unwrap();
     let pc = vm.cpu.read_pc();

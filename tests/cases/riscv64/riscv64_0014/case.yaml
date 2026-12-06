@@ -1,5 +1,6 @@
 name: riscv64_0014
 triple: riscv64-none
+# amoadd.d.aq zero,a4,(a5)
 program: !Raw
   base: 0
   data: 2fb0e704

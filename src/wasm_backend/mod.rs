@@ -658,12 +658,21 @@ fn instantiate(
 ) -> Result<Instance, WasmJitError> {
     let buffer = js_sys::Uint8Array::from(bytes);
     let module = js_sys::WebAssembly::Module::new(buffer.as_ref()).map_err(|err| {
-        let blocks = target.iter().map(|(id, b)| (id, b.start)).collect::<Vec<_>>();
-        WasmJitError(format!("failed to compile wasm module {blocks:x?}: {}", describe(&err)))
+        let blocks = target
+            .iter()
+            .map(|(id, b)| (id, b.start))
+            .collect::<Vec<_>>();
+        WasmJitError(format!(
+            "failed to compile wasm module {blocks:x?}: {}",
+            describe(&err)
+        ))
     })?;
 
     let instance = js_sys::WebAssembly::Instance::new(&module, imports).map_err(|err| {
-        let blocks = target.iter().map(|(id, b)| (id, b.start)).collect::<Vec<_>>();
+        let blocks = target
+            .iter()
+            .map(|(id, b)| (id, b.start))
+            .collect::<Vec<_>>();
         WasmJitError(format!(
             "failed to instantiate wasm module {blocks:x?}: {}",
             describe(&err)

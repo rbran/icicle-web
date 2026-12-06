@@ -1,8 +1,7 @@
 use icicle_cpu::Cpu;
 use pcode::{Value, VarNode};
 
-pub fn nop_user_op(_cpu: &mut Cpu, _var: VarNode, _values: [Value; 2]) {
-}
+pub fn nop_user_op(_cpu: &mut Cpu, _var: VarNode, _values: [Value; 2]) {}
 
 // RiscV userops:
 // trap

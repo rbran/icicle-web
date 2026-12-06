@@ -25,19 +25,16 @@ pub fn run_case_with_dump(case_path: &Path, case: &Case) {
 }
 
 fn run_case_inner(case_path: &Path, case: &Case, dump: bool) {
+    let mut vm = build_vm_for_test(case).unwrap();
     for (index, run) in case.runs.iter().enumerate() {
-        if let Err(err) = run_single_case(case_path, case, run, dump) {
+        if let Err(err) = run_single_case(&mut vm, case_path, case, run, dump) {
             panic!("case `{}` (run {index}) failed: {err}", case.name);
         }
+        vm.reset();
     }
 }
 
-pub fn run_single_case(
-    case_path: &Path,
-    case: &Case,
-    run: &Run,
-    dump: bool,
-) -> Result<(Vm<DefaultClock, DefaultJit>, VmExit), String> {
+pub fn build_vm_for_test(case: &Case) -> Result<Vm<DefaultClock, DefaultJit>, String> {
     /// Cache the archs, so we only need to parse it once per test
     static ARCHS: LazyLock<Mutex<HashMap<String, Arc<Mutex<Option<Arch>>>>>> =
         LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -58,8 +55,16 @@ pub fn run_single_case(
         .unwrap()
         .get_or_insert_with(|| build_arch(&config).unwrap())
         .clone();
-    let mut vm = build_vm(&config, arch)
-        .map_err(|err| format!("failed to build VM for {}: {err}", case.triple))?;
+    build_vm(&config, arch).map_err(|err| format!("failed to build VM for {}: {err}", case.triple))
+}
+
+pub fn run_single_case(
+    vm: &mut Vm<DefaultClock, DefaultJit>,
+    case_path: &Path,
+    case: &Case,
+    run: &Run,
+    dump: bool,
+) -> Result<VmExit, String> {
     vm.icount_limit = u64::MAX;
     vm.next_timer = u64::MAX;
 
@@ -103,8 +108,8 @@ pub fn run_single_case(
         }
     }
 
-    map_stack(&mut vm)?;
-    apply_setup(&mut vm, run)?;
+    map_stack(&mut *vm)?;
+    apply_setup(&mut *vm, run)?;
     vm.cpu.set_isa_mode(case.isa_mode);
 
     if let Some(limit) = case.icount_limit {
@@ -114,6 +119,7 @@ pub fn run_single_case(
     if dump {
         vm.jit.set_il_dump(Some(String::new()));
     }
+
     let exit = vm.run();
     if dump {
         let dump = vm.jit.il_dump().unwrap();
@@ -122,9 +128,9 @@ pub fn run_single_case(
         ));
         vm.jit.il_dump();
     }
-    check_exit(&mut vm, case, run, exit)?;
-    check_jit(&mut vm, case)?;
-    Ok((vm, exit))
+    check_exit(&mut *vm, case, run, exit)?;
+    check_jit(&mut *vm, case)?;
+    Ok(exit)
 }
 
 /// Maps a small stack and points the architecture's stack pointer at it.
@@ -317,9 +323,18 @@ fn data_to_bytes(data: &str) -> Vec<u8> {
         .chunks(2)
         .map(|x| {
             let [a, b] = x.try_into().unwrap();
-            ((a - b'0') << 4) | (b - b'0')
+            (hex_digit_to_byte(a) << 4) | hex_digit_to_byte(b)
         })
         .collect()
+}
+
+const fn hex_digit_to_byte(digit: u8) -> u8 {
+    match digit {
+        b'0'..=b'9' => 0x0 + (digit - b'0'),
+        b'a'..=b'f' => 0xA + (digit - b'a'),
+        b'A'..=b'F' => 0xA + (digit - b'A'),
+        _ => unreachable!(),
+    }
 }
 
 pub fn userop_by_name(name: &str) -> Option<fn(&mut Cpu, pcode::VarNode, [pcode::Value; 2])> {

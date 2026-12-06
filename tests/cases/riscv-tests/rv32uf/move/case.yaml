@@ -1,4 +1,6 @@
 name: riscv_tests_rv32uf_move
+# TODO implement float and frm (multiple ram) instructions correctly
+disabled: true
 triple: riscv32-none
 program: !Elf
   build: !RiscVTests

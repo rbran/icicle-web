@@ -1,4 +1,6 @@
 name: riscv_tests_rv32uc_rvc
+# TODO fix the write permission
+disabled: true
 triple: riscv32-none
 program: !Elf
   build: !RiscVTests

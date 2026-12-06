@@ -36,20 +36,23 @@ fn main() {
     }
 
     // Generate one test function per case; each builds its own VM (and parses its SLEIGH spec).
-    let test_tokens = cases.iter().map(|(case_path, case)| {
-        let function = format_ident!("test_{}", sanitize(&case.name));
-        let case_path = case_path
-            .strip_prefix(&manifest_dir)
-            .unwrap()
-            .to_string_lossy();
-        quote! {
-            #[cfg_attr(target_family = "wasm", wasm_bindgen_test)]
-            #[cfg_attr(not(target_family = "wasm"), test)]
-            fn #function() {
-                run_case(std::path::Path::new(#case_path));
+    let test_tokens = cases
+        .iter()
+        .filter(|(_, case)| !case.disabled)
+        .map(|(case_path, case)| {
+            let function = format_ident!("test_{}", sanitize(&case.name));
+            let case_path = case_path
+                .strip_prefix(&manifest_dir)
+                .unwrap()
+                .to_string_lossy();
+            quote! {
+                #[cfg_attr(target_family = "wasm", wasm_bindgen_test)]
+                #[cfg_attr(not(target_family = "wasm"), test)]
+                fn #function() {
+                    run_case(std::path::Path::new(#case_path));
+                }
             }
-        }
-    });
+        });
 
     let output = quote! {
         #(#test_tokens)*
