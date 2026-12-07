@@ -1,7 +1,16 @@
-use icicle_cpu::Cpu;
+use icicle_cpu::{Cpu, ExceptionCode};
 use pcode::{Value, VarNode};
 
-pub fn nop_user_op(_cpu: &mut Cpu, _var: VarNode, _values: [Value; 2]) {}
+pub fn nop_user_op(_cpu: &mut Cpu, _dst: VarNode, _values: [Value; 2]) {}
+
+pub fn halt_exec(cpu: &mut Cpu, dst: VarNode, _values: [Value; 2]) {
+    // TODO check imm and put it in value?
+    cpu.exception = icicle_cpu::Exception {
+        code: ExceptionCode::Halt as u32,
+        value: 0,
+    };
+    cpu.write_reg(dst, cpu.read_pc());
+}
 
 // RiscV userops:
 // trap

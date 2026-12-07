@@ -339,6 +339,7 @@ const fn hex_digit_to_byte(digit: u8) -> u8 {
 
 pub fn userop_by_name(name: &str) -> Option<fn(&mut Cpu, pcode::VarNode, [pcode::Value; 2])> {
     match name {
+        "halt_exec" => Some(user_ops::halt_exec),
         "nop_user_op" => Some(user_ops::nop_user_op),
         _ => None,
     }

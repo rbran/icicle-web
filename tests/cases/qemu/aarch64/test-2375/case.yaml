@@ -15,4 +15,6 @@ runs:
   - name: x0
     value: 0
   expected_memory: []
-user_ops: []
+user_ops:
+  - sleigh_name: SoftwareBreakpoint
+    function_name: halt_exec
