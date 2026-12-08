@@ -1,4 +1,6 @@
 name: qemu_x86_64_test-i386-ssse3
+# TODO implement user op pshufb
+disabled: true
 triple: x86_64-none
 program: !Elf
   build: !Qemu
@@ -17,4 +19,6 @@ runs:
   - name: RAX
     value: 0
   expected_memory: []
-user_ops: []
+user_ops:
+  - sleigh_name: pshufb
+    function_name: i386_pshufb

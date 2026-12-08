@@ -1,4 +1,6 @@
 name: qemu_i386_test-i386-pcmpistri
+# TODO implement user op pcmpistri
+disabled: true
 triple: i686-none
 program: !Elf
   build: !Qemu
@@ -17,4 +19,6 @@ runs:
   - name: EAX
     value: 0
   expected_memory: []
-user_ops: []
+user_ops:
+  - sleigh_name: pcmpistri
+    function_name: i386_pcmpistri

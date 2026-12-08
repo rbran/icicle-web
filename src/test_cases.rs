@@ -140,6 +140,10 @@ pub fn run_single_case(
 fn map_stack(vm: &mut TestVm) -> Result<(), String> {
     const STACK_BASE: u64 = 0x10000;
     const STACK_SIZE: u64 = 0x10000;
+    // Some ABIs (e.g. PPC64 ELFv1) write into the caller's frame at positive
+    // offsets from the initial stack pointer before allocating their own frame,
+    // so keep a page mapped above `sp`.
+    const STACK_GUARD: u64 = 0x1000;
 
     if vm.cpu.arch.reg_sp.is_invalid() {
         return Ok(());
@@ -147,7 +151,7 @@ fn map_stack(vm: &mut TestVm) -> Result<(), String> {
 
     vm.cpu.mem.map_memory_len(
         STACK_BASE,
-        STACK_SIZE,
+        STACK_SIZE + STACK_GUARD,
         Mapping {
             perm: perm::READ | perm::WRITE,
             value: 0,

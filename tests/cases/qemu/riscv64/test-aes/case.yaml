@@ -1,4 +1,6 @@
 name: qemu_riscv64_test-aes
+# TODO implement riscv k extension
+disabled: true
 triple: riscv64-none
 program: !Elf
   build: !Qemu

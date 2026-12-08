@@ -2,6 +2,7 @@ use std::mem::offset_of;
 
 use icicle_cpu::{Cpu, ExceptionCode, Regs};
 use icicle_jit::custom_backend::{CPU_EXCEPTION_CODE_OFFSET, CPU_EXCEPTION_VALUE_OFFSET};
+use pcode::PcodeDisplay;
 use wasm_encoder::{BlockType, Instruction, MemArg, ValType};
 
 use crate::wasm_backend::{
@@ -99,7 +100,9 @@ impl<'a> CodeEmitionCtx<'a> {
         let pre_instruction_len = self.instructions.len();
         match self.emit_wasm_instruction(current_addr, current_offset, inst) {
             Ok(()) => {}
-            Err(InstructionError::UnimplementedInstruction) => {
+            // TODO improve the jit implementation to allow more sizes of values
+            Err(InstructionError::InvalidValueSize)
+            | Err(InstructionError::UnimplementedInstruction) => {
                 // discard any incomplete instruction
                 self.instructions.truncate(pre_instruction_len);
                 // run the interpret version
@@ -111,9 +114,8 @@ impl<'a> CodeEmitionCtx<'a> {
                 self.add_instr(Instruction::Return);
             }
 
-            Err(InstructionError::InvalidValueSize)
-            | Err(InstructionError::UnexpectedInstruction) => {
-                todo!();
+            Err(InstructionError::UnexpectedInstruction) => {
+                todo!("instr: {:?}", inst.display(&()));
             }
         }
     }

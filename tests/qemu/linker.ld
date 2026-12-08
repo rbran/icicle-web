@@ -5,6 +5,10 @@ SECTIONS
     . = 0x08048000;
     .text : { *(.text .text.*) }
 
+    . = ALIGN(0x1000);
+    .opd : { *(.opd) }
+    .got : { *(.got) }
+
     /* Keep each segment on its own page so the ELF loader's page-aligned permission updates do
      * not overlap (e.g. a writable .bss segment must not clear the executable bit of .text).
      * `.ARM.exidx` must be listed explicitly: otherwise the linker places it as an orphan right

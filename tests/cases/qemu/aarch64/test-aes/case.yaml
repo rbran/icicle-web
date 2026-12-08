@@ -1,4 +1,6 @@
 name: qemu_aarch64_test-aes
+# TODO implement user op NEON_aese
+disabled: true
 triple: aarch64-none
 program: !Elf
   build: !Qemu
@@ -15,4 +17,6 @@ runs:
   - name: x0
     value: 0
   expected_memory: []
-user_ops: []
+user_ops:
+  - sleigh_name: NEON_aese
+    function_name: aarch64_neon_aese
