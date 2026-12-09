@@ -1,0 +1,25 @@
+name: multiarch_float_aarch64
+# Floating-point test; scalar FP support is incomplete, so this is expected to fail.
+disabled: true
+triple: aarch64-none
+program: !Elf
+  build: !Qemu
+    target: !AArch64 {}
+    source: ../test.c
+    extra_flags:
+      - "-fno-vectorize"
+      - "-fno-slp-vectorize"
+isa_mode: 0
+icount_limit: null
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Terminated
+  expected_registers:
+  - name: x0
+    value: 49406
+  expected_memory: []
+user_ops:
+  - sleigh_name: SoftwareBreakpoint
+    function_name: halt_exec
