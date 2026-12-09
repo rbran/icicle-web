@@ -1,0 +1,24 @@
+name: multiarch_overflow_ppc64
+# The emulator's PPC64 overflow/carry support is incomplete (a check fails), so this is disabled.
+disabled: true
+triple: powerpc64-none
+program: !Elf
+  build: !Qemu
+    target: PowerPC
+    source: ../test.c
+    extra_flags:
+      - "-mcpu=pwr8"
+      - "-fno-vectorize"
+      - "-fno-slp-vectorize"
+isa_mode: 0
+icount_limit: null
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Terminated
+  expected_registers:
+  - name: r3
+    value: 49406
+  expected_memory: []
+user_ops: []
