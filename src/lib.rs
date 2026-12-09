@@ -279,17 +279,16 @@ pub fn init() {
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub fn greet() -> Result<(), JsValue> {
-    let path = Path::new("tests/cases/riscv64/riscv64_0014/case.yaml");
+    let path = Path::new("tests/cases/qemu/x86_64/adox/case.yaml");
     let data = get_file(path).unwrap();
     let case = serde_yaml::from_slice(&data).unwrap();
     let mut vm = test_cases::build_vm_for_test(&case).unwrap();
     let vm_exit =
         test_cases::run_single_case(&mut vm, path.parent().unwrap(), &case, &case.runs[0], true)?;
-    let a0_var = vm.cpu.arch.sleigh.get_varnode("a0").unwrap();
-    let gp_var = vm.cpu.arch.sleigh.get_varnode("gp").unwrap();
+    let reg = vm
+        .cpu
+        .read_reg(vm.cpu.arch.sleigh.get_varnode("RAX").unwrap());
     let pc = vm.cpu.read_pc();
-    let a0 = vm.cpu.read_reg(a0_var);
-    let gp = vm.cpu.read_reg(gp_var);
-    console_log!("vm exit {vm_exit:?}, at {pc:#08x}, a0: {a0}, gp: {gp}");
+    console_log!("vm exit {vm_exit:?}, at {pc:#08x}, rax: {reg}");
     Ok(())
 }

@@ -1,0 +1,26 @@
+name: multiarch_integer_ppc64
+# The emulator does not yet resolve ELFv1 function descriptors for `bl` targets: calls to
+# `fib`/`abort` branch into the `.opd` data and fault with ExecViolation. Keep the portable case
+# (and its build) in the corpus, but skip it until PPC64 descriptor support is implemented.
+disabled: true
+triple: powerpc64-none
+program: !Elf
+  build: !Qemu
+    target: PowerPC
+    source: ../test.c
+    extra_flags:
+      - "-mcpu=pwr8"
+      - "-fno-vectorize"
+      - "-fno-slp-vectorize"
+isa_mode: 0
+icount_limit: null
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Terminated
+  expected_registers:
+  - name: r3
+    value: 49406
+  expected_memory: []
+user_ops: []

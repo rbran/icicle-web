@@ -101,11 +101,19 @@ pub enum BuildKind {
     RiscVTests(RiscVCompileOptions),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, Serialize)]
 pub struct QemuCompileOptions {
     #[serde(default)]
     pub compiler: Compiler,
     pub target: QemuTarget,
+    /// Source file to compile, relative to the case directory. Defaults to `test.c`.
+    ///
+    /// This lets several cases (e.g. one per architecture) share a single portable source file.
+    #[serde(default)]
+    pub source: Option<String>,
+    /// Extra compiler flags appended after the target's default flags.
+    #[serde(default)]
+    pub extra_flags: Vec<String>,
 }
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
@@ -140,13 +148,14 @@ impl RiscVCompileOptions {
 
     pub fn attrs(&self) -> String {
         format!(
-            "{}{}{}{}{}{}",
+            "{}{}{}{}{}{}{}",
             if self.features.i { "i" } else { "" },
             if self.features.m { "m" } else { "" },
             if self.features.a { "a" } else { "" },
             if self.features.f { "f" } else { "" },
             if self.features.d { "d" } else { "" },
             if self.features.c { "c" } else { "" },
+            if self.features.v { "v" } else { "" },
         )
     }
 }
@@ -171,6 +180,8 @@ pub struct RiscVFeatures {
     pub d: bool,
     #[serde(default)]
     pub c: bool,
+    #[serde(default)]
+    pub v: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]

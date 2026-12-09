@@ -1,0 +1,26 @@
+name: multiarch_integer_vector_aarch64
+# Vectorized variant of `multiarch_integer_aarch64`: Advanced SIMD (NEON) is mandatory on AArch64
+# and the compiler is allowed to auto-vectorize. The emulator does not implement those
+# instructions yet, so the case is kept disabled to make the gap visible.
+disabled: true
+triple: aarch64-none
+program: !Elf
+  build: !Qemu
+    target: !AArch64 {}
+    source: ../../integer/test.c
+    extra_flags:
+      - "-DTEST_VECTOR"
+isa_mode: 0
+icount_limit: null
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Terminated
+  expected_registers:
+  - name: x0
+    value: 49406
+  expected_memory: []
+user_ops:
+  - sleigh_name: SoftwareBreakpoint
+    function_name: halt_exec

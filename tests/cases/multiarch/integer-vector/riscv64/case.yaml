@@ -1,0 +1,34 @@
+name: multiarch_integer_vector_riscv64
+# Vectorized variant of `multiarch_integer_riscv64`: the RISC-V V extension is enabled and the
+# compiler is allowed to auto-vectorize. The emulator currently implements the V instructions used
+# by this test, so it passes on the interpreter; it is disabled with the rest of the vector corpus
+# until the other targets are supported.
+disabled: true
+triple: riscv64-none
+program: !Elf
+  build: !Qemu
+    target: !RiscV
+      word_size: B64
+      features:
+        i: true
+        m: true
+        a: true
+        f: true
+        d: true
+        c: true
+        v: true
+    source: ../../integer/test.c
+    extra_flags:
+      - "-DTEST_VECTOR"
+isa_mode: 0
+icount_limit: null
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Terminated
+  expected_registers:
+  - name: a0
+    value: 49406
+  expected_memory: []
+user_ops: []

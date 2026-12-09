@@ -125,7 +125,10 @@ fn build_qemu(manifest_dir: &Path, case_path: &Path, _case: &Case, options: &Qem
     let tmpdir = tempfile::tempdir().unwrap();
     let tmp = tmpdir.path();
 
-    let source = case_path.parent().unwrap().join("test.c");
+    let source = match &options.source {
+        Some(source) => case_path.parent().unwrap().join(source),
+        None => case_path.parent().unwrap().join("test.c"),
+    };
     let runtime = manifest_dir.join("tests/qemu");
 
     let test_obj = tmp.join("test.o");
@@ -217,6 +220,7 @@ fn compile_qemu(
     }
 
     cmd.args(options.flags());
+    cmd.args(&options.extra_flags);
     cmd.args([
         "-nostdlib",
         "-ffreestanding",

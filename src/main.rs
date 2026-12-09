@@ -1,7 +1,7 @@
 use std::path::Path;
 
 fn main() {
-    let path = Path::new("tests/cases/riscv64/riscv64_0014/case.yaml");
+    let path = Path::new("/home/rbran/src/icicle-web/tests/cases/qemu/riscv64/test-aes/case.yaml");
     let data = std::fs::read_to_string(path).unwrap();
     let case = serde_yaml::from_str(&data).unwrap();
     let mut vm = icicle_web::test_cases::build_vm_for_test(&case).unwrap();
@@ -14,8 +14,8 @@ fn main() {
         false,
     );
 
-    let _dis = vm.lift(0).unwrap();
-    let dis = vm.get_disasm(0).unwrap();
+    //let _dis = vm.lift(0x8048018).unwrap();
+    let dis = vm.get_disasm(0x8048018).unwrap();
     println!("dis: {dis:?}");
 
     let a0_var = vm.cpu.arch.sleigh.get_varnode("a0").unwrap();

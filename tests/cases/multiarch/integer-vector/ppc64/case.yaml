@@ -1,0 +1,25 @@
+name: multiarch_integer_vector_ppc64
+# Vectorized variant of `multiarch_integer_ppc64`: VSX is enabled by the pwr8 target and the
+# compiler is allowed to auto-vectorize. The emulator does not implement VSX (and still lacks
+# ELFv1 function descriptor support), so the case is kept disabled to make the gap visible.
+disabled: true
+triple: powerpc64-none
+program: !Elf
+  build: !Qemu
+    target: PowerPC
+    source: ../../integer/test.c
+    extra_flags:
+      - "-mcpu=pwr8"
+      - "-DTEST_VECTOR"
+isa_mode: 0
+icount_limit: null
+check_jit: true
+runs:
+- start_registers: []
+  start_memory: []
+  expected_exit: Terminated
+  expected_registers:
+  - name: r3
+    value: 49406
+  expected_memory: []
+user_ops: []
