@@ -639,8 +639,13 @@ impl<'a> CodeEmitionCtx<'a> {
                     sink.emit_value(b)?;
                     sink.add_instr(Instruction::I64ExtendI32S);
                     sink.add_instr(Instruction::I64Add);
+                    sink.add_instr(Instruction::LocalTee(LOCAL_TMP_I64 + 1));
+                    sink.add_instr(Instruction::I64Const(i32::MIN.into()));
+                    sink.add_instr(Instruction::I64LtS);
+                    sink.add_instr(Instruction::LocalGet(LOCAL_TMP_I64 + 1));
                     sink.add_instr(Instruction::I64Const(i32::MAX.into()));
                     sink.add_instr(Instruction::I64GtS);
+                    sink.add_instr(Instruction::I32Or);
                     Ok(())
                 })
             }),
@@ -664,8 +669,13 @@ impl<'a> CodeEmitionCtx<'a> {
                     sink.emit_value(b)?;
                     sink.add_instr(Instruction::I64ExtendI32S);
                     sink.add_instr(Instruction::I64Sub);
+                    sink.add_instr(Instruction::LocalTee(LOCAL_TMP_I64 + 1));
                     sink.add_instr(Instruction::I64Const(i32::MIN.into()));
                     sink.add_instr(Instruction::I64LtS);
+                    sink.add_instr(Instruction::LocalGet(LOCAL_TMP_I64 + 1));
+                    sink.add_instr(Instruction::I64Const(i32::MAX.into()));
+                    sink.add_instr(Instruction::I64GtS);
+                    sink.add_instr(Instruction::I32Or);
                     Ok(())
                 })
             }),
