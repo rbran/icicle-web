@@ -6,7 +6,7 @@ use pcode::PcodeDisplay;
 use wasm_encoder::{BlockType, Instruction, MemArg, ValType};
 
 use crate::wasm_backend::{
-    LOCAL_TMP_I32, LOCAL_TMP_I64, MEMORY_HOST, PARAM_CPU, WasmEnvFunction,
+    LOCAL_TMP_I32, LOCAL_TMP_I64, LOCAL_TMP_V128, MEMORY_HOST, PARAM_CPU, WasmEnvFunction,
     wasm_function::{CodeEmitionCtx, InstructionError},
 };
 
@@ -422,7 +422,25 @@ impl<'a> CodeEmitionCtx<'a> {
             2 => WasmEnvFunction::Load16,
             4 => WasmEnvFunction::Load32,
             8 => WasmEnvFunction::Load64,
-            16 => WasmEnvFunction::Load128,
+            // We can't use a Load128 yet, Javascript in some browsers have
+            // problems converting i128 into wasm v128
+            16 => {
+                return self.emit_store(out, false, |sink| {
+                    sink.add_instr(Instruction::V128Const(0));
+                    sink.add_instr(Instruction::LocalGet(PARAM_CPU));
+                    sink.emit_icicle_addr(addr)?;
+                    sink.add_instr(Instruction::Call(WasmEnvFunction::Load64 as u32));
+                    sink.add_instr(Instruction::I64x2ReplaceLane(0));
+
+                    sink.add_instr(Instruction::LocalGet(PARAM_CPU));
+                    sink.emit_icicle_addr(addr)?;
+                    sink.add_instr(Instruction::I64Const(8));
+                    sink.add_instr(Instruction::I64Add);
+                    sink.add_instr(Instruction::Call(WasmEnvFunction::Load64 as u32));
+                    sink.add_instr(Instruction::I64x2ReplaceLane(1));
+                    Ok(())
+                });
+            }
             _ => return Err(InstructionError::InvalidValueSize),
         };
         self.emit_store(out, false, |sink| {
@@ -448,7 +466,25 @@ impl<'a> CodeEmitionCtx<'a> {
             2 => WasmEnvFunction::Store16,
             4 => WasmEnvFunction::Store32,
             8 => WasmEnvFunction::Store64,
-            16 => WasmEnvFunction::Store128,
+            // We can't use a Store128 yet, Javascript in some browsers have
+            // problems converting i128 into wasm v128
+            16 => {
+                self.add_instr(Instruction::LocalGet(PARAM_CPU));
+                self.emit_icicle_addr(addr)?;
+                self.emit_value(value)?;
+                self.add_instr(Instruction::LocalTee(LOCAL_TMP_V128 + 1));
+                self.add_instr(Instruction::I64x2ExtractLane(0));
+                self.add_instr(Instruction::Call(WasmEnvFunction::Store64 as u32));
+
+                self.add_instr(Instruction::LocalGet(PARAM_CPU));
+                self.emit_icicle_addr(addr)?;
+                self.add_instr(Instruction::I64Const(8));
+                self.add_instr(Instruction::I64Add);
+                self.add_instr(Instruction::LocalGet(LOCAL_TMP_V128 + 1));
+                self.add_instr(Instruction::I64x2ExtractLane(1));
+                self.add_instr(Instruction::Call(WasmEnvFunction::Store64 as u32));
+                return Ok(());
+            }
             _ => return Err(InstructionError::InvalidValueSize),
         };
         self.add_instr(Instruction::LocalGet(PARAM_CPU));

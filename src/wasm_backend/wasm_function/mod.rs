@@ -58,7 +58,8 @@ impl<'a> CodeEmitionCtx<'a> {
     }
 
     fn generate_function_section(&mut self) -> Function {
-        let mut function = Function::new([(1, ValType::I32), (1, ValType::I64)]);
+        let mut function =
+            Function::new([(1, ValType::I32), (1, ValType::I64), (1, ValType::V128)]);
         for instruction in self.instructions.drain(..) {
             function.instruction(&instruction);
         }
