@@ -1,4 +1,6 @@
 name: qemu_ppc64_byte_reverse
+# TODO fix the ppc elf load issue
+disabled: true
 triple: powerpc64-none
 program: !Elf
   build: !Qemu

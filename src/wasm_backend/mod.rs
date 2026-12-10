@@ -253,7 +253,7 @@ impl icicle_jit::JIT for WasmJit {
     }
 
     fn compile(&mut self, target: &CompilationTarget) -> Result<(), Self::Error> {
-        let (_, jit_instance) = compile(self, target, false).unwrap();
+        let (_, jit_instance) = compile(self, target, false)?;
         let jit_instance = Arc::new(jit_instance);
 
         for idx in target.targets {

@@ -200,14 +200,16 @@ impl<'a> CodeEmitionCtx<'a> {
             pcode::Op::IntSignedLessEqual => {
                 self.emit_binop_out_i32(a, b, out, Instruction::I32LeS, Instruction::I64LeS)?
             }
+            pcode::Op::BoolNot => self.emit_uniop_assimetric(
+                a,
+                out,
+                4,
+                false,
+                Instruction::I32Eqz,
+                Instruction::I64Eqz,
+            )?,
             // TODO what is the diference between nots?
-            pcode::Op::IntNot => {
-                self.emit_uniop(a, out, Instruction::I32Eqz, Instruction::I64Eqz)?
-            }
-            pcode::Op::BoolNot => {
-                self.emit_uniop(a, out, Instruction::I32Eqz, Instruction::I64Eqz)?
-            }
-            pcode::Op::IntNegate => self.emit_bit_negation(a, out)?,
+            pcode::Op::IntNot | pcode::Op::IntNegate => self.emit_bit_negation(a, out)?,
             pcode::Op::ZeroExtend => self.emit_zero_extend(a, out)?,
             pcode::Op::SignExtend => self.emit_sign_extend(a, out)?,
             pcode::Op::IntCountOnes => self.emit_count_ones(a, out)?,
@@ -533,16 +535,6 @@ impl<'a> CodeEmitionCtx<'a> {
                 sink.emit_unsigned_resize(result_size, out.size.into(), emit_value)
             }
         })
-    }
-
-    pub fn emit_uniop(
-        &mut self,
-        a: pcode::Value,
-        out: pcode::VarNode,
-        op32: Instruction<'static>,
-        op64: Instruction<'static>,
-    ) -> Result<(), InstructionError> {
-        self.emit_uniop_assimetric(a, out, a.size().into(), false, op32, op64)
     }
 
     pub fn emit_uniop_assimetric(
