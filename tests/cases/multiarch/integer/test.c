@@ -289,6 +289,27 @@ int main(void)
         CHECK(ctz64(a) == 0);
     }
 
+#ifdef __SIZEOF_INT128__
+    /* 128-bit arithmetic (only on targets with a native 128-bit integer type). */
+    {
+        unsigned __int128 a = ((unsigned __int128)in_u64[0] << 64) | in_u64[1];
+        unsigned __int128 b = ((unsigned __int128)in_u64[2] << 64) | in_u64[3];
+        CHECK(a + b == (((unsigned __int128)0x0123456789abcdefull << 64) | 0x7edcba9876543210ull));
+        CHECK(a - b == (((unsigned __int128)0x0123456789abcdf0ull << 64) | 0x7edcba9876543210ull));
+        CHECK(a * b == (((unsigned __int128)0x0091a2b3c4d5e6f8ull << 64) | 0x0000000000000000ull));
+        CHECK((a & b) == (((unsigned __int128)0x0123456789abcdefull << 64) | 0x8000000000000000ull));
+        CHECK((a | b) == (((unsigned __int128)0xffffffffffffffffull << 64) | 0xfedcba9876543210ull));
+        CHECK((a ^ b) == (((unsigned __int128)0xfedcba9876543210ull << 64) | 0x7edcba9876543210ull));
+        CHECK(~a == (((unsigned __int128)0xfedcba9876543210ull << 64) | 0x0123456789abcdefull));
+        CHECK(a << 8 == (((unsigned __int128)0x23456789abcdeffeull << 64) | 0xdcba987654321000ull));
+        CHECK(a >> 8 == (((unsigned __int128)0x000123456789abcdull << 64) | 0xeffedcba98765432ull));
+        CHECK(a >> 64 == (((unsigned __int128)0x0000000000000000ull << 64) | 0x0123456789abcdefull));
+        CHECK(a << 64 == (((unsigned __int128)0xfedcba9876543210ull << 64) | 0x0000000000000000ull));
+        CHECK((uint64_t)(a >> 64) == 0x0123456789abcdefull);
+        CHECK((uint64_t)a == 0xfedcba9876543210ull);
+    }
+#endif
+
     /* 16-bit and 8-bit arithmetic. */
     {
         uint16_t a = in_u16[0];
@@ -296,12 +317,25 @@ int main(void)
         uint8_t c = in_u8[0];
         uint8_t d = in_u8[1];
         CHECK((uint16_t)(a + b) == 0xbe01u);
-        CHECK((uint16_t)(a * 3u) == 0x0367u);
+        CHECK((uint16_t)(a - b) == 0x9999u);
+        CHECK((uint16_t)(a * b) == 0x4fa4u);
+        CHECK((uint16_t)(a & b) == 0x0204u);
+        CHECK((uint16_t)(a | b) == 0xbbfdu);
+        CHECK((uint16_t)(a ^ b) == 0xb9f9u);
+        CHECK((uint16_t)~a == 0x5432u);
+        CHECK((uint16_t)(a << 1) == 0x579au);
+        CHECK((uint16_t)(a >> 1) == 0x55e6u);
         CHECK((uint16_t)(a << 4) == 0xbcd0u);
         CHECK((uint16_t)(a >> 4) == 0x0abcu);
         CHECK(bswap16(a) == 0xcdabu);
         CHECK((uint8_t)(c + d) == 0xffu);
-        CHECK((uint8_t)(c * 3u) == 0xefu);
+        CHECK((uint8_t)(c - d) == 0x4bu);
+        CHECK((uint8_t)(c * d) == 0x02u);
+        CHECK((uint8_t)(c & d) == 0x00u);
+        CHECK((uint8_t)(c | d) == 0xffu);
+        CHECK((uint8_t)(c ^ d) == 0xffu);
+        CHECK((uint8_t)(c << 1) == 0x4au);
+        CHECK((uint8_t)(c >> 1) == 0x52u);
         CHECK((uint8_t)(c << 4) == 0x50u);
         CHECK((uint8_t)(c >> 4) == 0x0au);
         CHECK((uint8_t)~c == 0x5au);

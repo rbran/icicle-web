@@ -46,6 +46,70 @@ static volatile int32_t ov_s32_mul_b[8] = { 2, 2, -1, -1, INT32_MIN, INT32_MAX, 
 static const int32_t ov_s32_mul_result[8] = { -2, 0, INT32_MIN, -2147483647, 0, 1, INT32_MIN, 1 };
 static const uint8_t ov_s32_mul_overflow[8] = { 1, 1, 1, 0, 1, 1, 1, 0 };
 
+/* 8-bit unsigned overflow. */
+static volatile uint8_t ov_u8_add_a[8] = { 0xffu, 0xffu, 0x80u, 0x7fu, 0xffu, 0x01u, 0x0fu, 0x80u };
+static volatile uint8_t ov_u8_add_b[8] = { 0x01u, 0x00u, 0x80u, 0x01u, 0x02u, 0x01u, 0x0fu, 0x02u };
+static const uint8_t ov_u8_add_result[8] = { 0x00u, 0xffu, 0x00u, 0x80u, 0x01u, 0x02u, 0x1eu, 0x82u };
+static const uint8_t ov_u8_add_overflow[8] = { 1, 0, 1, 0, 1, 0, 0, 0 };
+
+static volatile uint8_t ov_u8_sub_a[8] = { 0x00u, 0xffu, 0x80u, 0x7fu, 0x00u, 0x80u, 0x01u, 0xffu };
+static volatile uint8_t ov_u8_sub_b[8] = { 0x01u, 0xffu, 0x01u, 0xffu, 0x80u, 0x80u, 0x02u, 0x00u };
+static const uint8_t ov_u8_sub_result[8] = { 0xffu, 0x00u, 0x7fu, 0x80u, 0x80u, 0x00u, 0xffu, 0xffu };
+static const uint8_t ov_u8_sub_overflow[8] = { 1, 0, 0, 1, 1, 0, 1, 0 };
+
+static volatile uint8_t ov_u8_mul_a[8] = { 0xffu, 0xffu, 0x80u, 0x7fu, 0x10u, 0x0fu, 0x80u, 0xffu };
+static volatile uint8_t ov_u8_mul_b[8] = { 0x02u, 0x01u, 0x02u, 0x02u, 0x10u, 0x0fu, 0x80u, 0x00u };
+static const uint8_t ov_u8_mul_result[8] = { 0xfeu, 0xffu, 0x00u, 0xfeu, 0x00u, 0xe1u, 0x00u, 0x00u };
+static const uint8_t ov_u8_mul_overflow[8] = { 1, 0, 1, 0, 1, 0, 1, 0 };
+
+/* 8-bit signed overflow. */
+static volatile int8_t ov_s8_add_a[8] = { INT8_MAX, INT8_MIN, INT8_MIN, INT8_MAX, INT8_MIN, INT8_MAX, 64, -1 };
+static volatile int8_t ov_s8_add_b[8] = { 1, 1, -1, 2, INT8_MIN, -1, 2, -1 };
+static const int8_t ov_s8_add_result[8] = { INT8_MIN, -127, INT8_MAX, -127, 0, 126, 66, -2 };
+static const uint8_t ov_s8_add_overflow[8] = { 1, 0, 1, 1, 1, 0, 0, 0 };
+
+static volatile int8_t ov_s8_sub_a[8] = { INT8_MAX, INT8_MIN, INT8_MIN, INT8_MAX, INT8_MIN, INT8_MAX, 64, -1 };
+static volatile int8_t ov_s8_sub_b[8] = { -1, 1, -1, 1, INT8_MIN, INT8_MAX, 2, 1 };
+static const int8_t ov_s8_sub_result[8] = { INT8_MIN, INT8_MAX, -127, 126, 0, 0, 62, -2 };
+static const uint8_t ov_s8_sub_overflow[8] = { 1, 1, 0, 0, 0, 0, 0, 0 };
+
+static volatile int8_t ov_s8_mul_a[8] = { INT8_MAX, INT8_MIN, INT8_MIN, INT8_MAX, INT8_MIN, INT8_MAX, 64, -1 };
+static volatile int8_t ov_s8_mul_b[8] = { 2, 2, -1, -1, INT8_MIN, INT8_MAX, 2, -1 };
+static const int8_t ov_s8_mul_result[8] = { -2, 0, INT8_MIN, -127, 0, 1, INT8_MIN, 1 };
+static const uint8_t ov_s8_mul_overflow[8] = { 1, 1, 1, 0, 1, 1, 1, 0 };
+
+/* 16-bit unsigned overflow. */
+static volatile uint16_t ov_u16_add_a[8] = { 0xffffu, 0xffffu, 0x8000u, 0x7fffu, 0xffffu, 0x0100u, 0x00ffu, 0x8000u };
+static volatile uint16_t ov_u16_add_b[8] = { 0x0001u, 0x0000u, 0x8000u, 0x0001u, 0x0002u, 0x0100u, 0x00ffu, 0x0002u };
+static const uint16_t ov_u16_add_result[8] = { 0x0000u, 0xffffu, 0x0000u, 0x8000u, 0x0001u, 0x0200u, 0x01feu, 0x8002u };
+static const uint8_t ov_u16_add_overflow[8] = { 1, 0, 1, 0, 1, 0, 0, 0 };
+
+static volatile uint16_t ov_u16_sub_a[8] = { 0x0000u, 0xffffu, 0x8000u, 0x7fffu, 0x0000u, 0x8000u, 0x0001u, 0xffffu };
+static volatile uint16_t ov_u16_sub_b[8] = { 0x0001u, 0xffffu, 0x0001u, 0xffffu, 0x8000u, 0x8000u, 0x0002u, 0x0000u };
+static const uint16_t ov_u16_sub_result[8] = { 0xffffu, 0x0000u, 0x7fffu, 0x8000u, 0x8000u, 0x0000u, 0xffffu, 0xffffu };
+static const uint8_t ov_u16_sub_overflow[8] = { 1, 0, 0, 1, 1, 0, 1, 0 };
+
+static volatile uint16_t ov_u16_mul_a[8] = { 0xffffu, 0xffffu, 0x8000u, 0x7fffu, 0x0100u, 0x00ffu, 0x8000u, 0xffffu };
+static volatile uint16_t ov_u16_mul_b[8] = { 0x0002u, 0x0001u, 0x0002u, 0x0002u, 0x0100u, 0x00ffu, 0x8000u, 0x0000u };
+static const uint16_t ov_u16_mul_result[8] = { 0xfffeu, 0xffffu, 0x0000u, 0xfffeu, 0x0000u, 0xfe01u, 0x0000u, 0x0000u };
+static const uint8_t ov_u16_mul_overflow[8] = { 1, 0, 1, 0, 1, 0, 1, 0 };
+
+/* 16-bit signed overflow. */
+static volatile int16_t ov_s16_add_a[8] = { INT16_MAX, INT16_MIN, INT16_MIN, INT16_MAX, INT16_MIN, INT16_MAX, 16384, -1 };
+static volatile int16_t ov_s16_add_b[8] = { 1, 1, -1, 2, INT16_MIN, -1, 2, -1 };
+static const int16_t ov_s16_add_result[8] = { INT16_MIN, -32767, INT16_MAX, -32767, 0, 32766, 16386, -2 };
+static const uint8_t ov_s16_add_overflow[8] = { 1, 0, 1, 1, 1, 0, 0, 0 };
+
+static volatile int16_t ov_s16_sub_a[8] = { INT16_MAX, INT16_MIN, INT16_MIN, INT16_MAX, INT16_MIN, INT16_MAX, 16384, -1 };
+static volatile int16_t ov_s16_sub_b[8] = { -1, 1, -1, 1, INT16_MIN, INT16_MAX, 2, 1 };
+static const int16_t ov_s16_sub_result[8] = { INT16_MIN, INT16_MAX, -32767, 32766, 0, 0, 16382, -2 };
+static const uint8_t ov_s16_sub_overflow[8] = { 1, 1, 0, 0, 0, 0, 0, 0 };
+
+static volatile int16_t ov_s16_mul_a[8] = { INT16_MAX, INT16_MIN, INT16_MIN, INT16_MAX, INT16_MIN, INT16_MAX, 16384, -1 };
+static volatile int16_t ov_s16_mul_b[8] = { 2, 2, -1, -1, INT16_MIN, INT16_MAX, 2, -1 };
+static const int16_t ov_s16_mul_result[8] = { -2, 0, INT16_MIN, -32767, 0, 1, INT16_MIN, 1 };
+static const uint8_t ov_s16_mul_overflow[8] = { 1, 1, 1, 0, 1, 1, 1, 0 };
+
 /* 64-bit unsigned overflow. */
 static volatile uint64_t ov_u64_add_a[8] = { 0xffffffffffffffffull, 0xffffffffffffffffull, 0x8000000000000000ull, 0x7fffffffffffffffull, 0xffffffffffffffffull, 0x0000000100000000ull, 0x00000000ffffffffull, 0x8000000000000000ull };
 static volatile uint64_t ov_u64_add_b[8] = { 0x0000000000000001ull, 0x0000000000000000ull, 0x8000000000000000ull, 0x0000000000000001ull, 0x0000000000000002ull, 0x0000000100000000ull, 0x00000000ffffffffull, 0x0000000000000002ull };
@@ -78,6 +142,40 @@ static volatile int64_t ov_s64_mul_b[8] = { 2ll, 2ll, -1ll, -1ll, INT64_MIN, INT
 static const int64_t ov_s64_mul_result[8] = { -2ll, 0ll, INT64_MIN, -9223372036854775807ll, 0ll, 1ll, INT64_MIN, 1ll };
 static const uint8_t ov_s64_mul_overflow[8] = { 1, 1, 1, 0, 1, 1, 1, 0 };
 
+#ifdef __SIZEOF_INT128__
+/* 128-bit unsigned overflow. */
+static volatile unsigned __int128 ov_u128_add_a[4] = { (((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull), (((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull), (((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull), (((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull) };
+static volatile unsigned __int128 ov_u128_add_b[4] = { (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000001ull), (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000000ull), (((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull), (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000001ull) };
+static const unsigned __int128 ov_u128_add_result[4] = { (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000000ull), (((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull), (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000000ull), (((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull) };
+static const uint8_t ov_u128_add_overflow[4] = { 1, 0, 1, 0 };
+
+static volatile unsigned __int128 ov_u128_sub_a[4] = { (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000000ull), (((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull), (((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull), (((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull) };
+static volatile unsigned __int128 ov_u128_sub_b[4] = { (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000001ull), (((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull), (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000001ull), (((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull) };
+static const unsigned __int128 ov_u128_sub_result[4] = { (((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull), (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000000ull), (((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull), (((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull) };
+static const uint8_t ov_u128_sub_overflow[4] = { 1, 0, 0, 1 };
+
+static volatile unsigned __int128 ov_u128_mul_a[4] = { (((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull), (((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull), (((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull), (((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull) };
+static volatile unsigned __int128 ov_u128_mul_b[4] = { (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000002ull), (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000001ull), (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000002ull), (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000002ull) };
+static const unsigned __int128 ov_u128_mul_result[4] = { (((unsigned __int128)0xffffffffffffffffull << 64) | 0xfffffffffffffffeull), (((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull), (((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000000ull), (((unsigned __int128)0xffffffffffffffffull << 64) | 0xfffffffffffffffeull) };
+static const uint8_t ov_u128_mul_overflow[4] = { 1, 0, 1, 0 };
+
+/* 128-bit signed overflow. */
+static volatile __int128 ov_s128_add_a[4] = { ((__int128)(((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull)), ((__int128)(((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull)) };
+static volatile __int128 ov_s128_add_b[4] = { ((__int128)(((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000001ull)), ((__int128)(((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000001ull)), ((__int128)(((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull)), ((__int128)(((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000002ull)) };
+static const __int128 ov_s128_add_result[4] = { ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000001ull)), ((__int128)(((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000001ull)) };
+static const uint8_t ov_s128_add_overflow[4] = { 1, 0, 1, 1 };
+
+static volatile __int128 ov_s128_sub_a[4] = { ((__int128)(((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull)), ((__int128)(((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull)) };
+static volatile __int128 ov_s128_sub_b[4] = { ((__int128)(((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull)), ((__int128)(((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000001ull)), ((__int128)(((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull)), ((__int128)(((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000001ull)) };
+static const __int128 ov_s128_sub_result[4] = { ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull)), ((__int128)(((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000001ull)), ((__int128)(((unsigned __int128)0x7fffffffffffffffull << 64) | 0xfffffffffffffffeull)) };
+static const uint8_t ov_s128_sub_overflow[4] = { 1, 1, 0, 0 };
+
+static volatile __int128 ov_s128_mul_a[4] = { ((__int128)(((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull)), ((__int128)(((unsigned __int128)0x7fffffffffffffffull << 64) | 0xffffffffffffffffull)) };
+static volatile __int128 ov_s128_mul_b[4] = { ((__int128)(((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000002ull)), ((__int128)(((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000002ull)), ((__int128)(((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull)), ((__int128)(((unsigned __int128)0xffffffffffffffffull << 64) | 0xffffffffffffffffull)) };
+static const __int128 ov_s128_mul_result[4] = { ((__int128)(((unsigned __int128)0xffffffffffffffffull << 64) | 0xfffffffffffffffeull)), ((__int128)(((unsigned __int128)0x0000000000000000ull << 64) | 0x0000000000000000ull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000000ull)), ((__int128)(((unsigned __int128)0x8000000000000000ull << 64) | 0x0000000000000001ull)) };
+static const uint8_t ov_s128_mul_overflow[4] = { 1, 1, 1, 0 };
+#endif
+
 /* 32-bit carry/borrow. */
 static volatile uint32_t carry32_a[8] = { 0xffffffffu, 0x80000000u, 0x7fffffffu, 0xffffffffu, 0x00000000u, 0x12345678u, 0xffff0000u, 0x0000ffffu };
 static volatile uint32_t carry32_b[8] = { 0x00000001u, 0x80000000u, 0x00000001u, 0xffffffffu, 0x00000000u, 0xedcba988u, 0x00010000u, 0x00000001u };
@@ -88,6 +186,28 @@ static volatile uint32_t borrow32_a[8] = { 0x00000000u, 0x80000000u, 0x7fffffffu
 static volatile uint32_t borrow32_b[8] = { 0x00000001u, 0x00000001u, 0xffffffffu, 0xffffffffu, 0x00000000u, 0x12345678u, 0x00010000u, 0x00000001u };
 static const uint32_t borrow32_lo[8] = { 0xffffffffu, 0x7fffffffu, 0x80000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0xfffe0000u, 0x0000fffeu };
 static const uint8_t borrow32_flag[8] = { 1, 0, 1, 0, 0, 0, 0, 0 };
+
+/* 8-bit carry/borrow. */
+static volatile uint8_t carry8_a[8] = { 0xffu, 0x80u, 0x7fu, 0xffu, 0x00u, 0x12u, 0xf0u, 0x0fu };
+static volatile uint8_t carry8_b[8] = { 0x01u, 0x80u, 0x01u, 0xffu, 0x00u, 0xeeu, 0x10u, 0x01u };
+static const uint8_t carry8_lo[8] = { 0x00u, 0x00u, 0x80u, 0xfeu, 0x00u, 0x00u, 0x00u, 0x10u };
+static const uint8_t carry8_flag[8] = { 1, 1, 0, 1, 0, 1, 1, 0 };
+
+static volatile uint8_t borrow8_a[8] = { 0x00u, 0x80u, 0x7fu, 0xffu, 0x00u, 0x12u, 0xf0u, 0x0fu };
+static volatile uint8_t borrow8_b[8] = { 0x01u, 0x01u, 0xffu, 0xffu, 0x00u, 0x12u, 0x10u, 0x01u };
+static const uint8_t borrow8_lo[8] = { 0xffu, 0x7fu, 0x80u, 0x00u, 0x00u, 0x00u, 0xe0u, 0x0eu };
+static const uint8_t borrow8_flag[8] = { 1, 0, 1, 0, 0, 0, 0, 0 };
+
+/* 16-bit carry/borrow. */
+static volatile uint16_t carry16_a[8] = { 0xffffu, 0x8000u, 0x7fffu, 0xffffu, 0x0000u, 0x1234u, 0xff00u, 0x00ffu };
+static volatile uint16_t carry16_b[8] = { 0x0001u, 0x8000u, 0x0001u, 0xffffu, 0x0000u, 0xedccu, 0x0100u, 0x0001u };
+static const uint16_t carry16_lo[8] = { 0x0000u, 0x0000u, 0x8000u, 0xfffeu, 0x0000u, 0x0000u, 0x0000u, 0x0100u };
+static const uint8_t carry16_flag[8] = { 1, 1, 0, 1, 0, 1, 1, 0 };
+
+static volatile uint16_t borrow16_a[8] = { 0x0000u, 0x8000u, 0x7fffu, 0xffffu, 0x0000u, 0x1234u, 0xff00u, 0x00ffu };
+static volatile uint16_t borrow16_b[8] = { 0x0001u, 0x0001u, 0xffffu, 0xffffu, 0x0000u, 0x1234u, 0x0100u, 0x0001u };
+static const uint16_t borrow16_lo[8] = { 0xffffu, 0x7fffu, 0x8000u, 0x0000u, 0x0000u, 0x0000u, 0xfe00u, 0x00feu };
+static const uint8_t borrow16_flag[8] = { 1, 0, 1, 0, 0, 0, 0, 0 };
 
 /* 64-bit carry/borrow. */
 static volatile uint64_t carry64_a[8] = { 0xffffffffffffffffull, 0x8000000000000000ull, 0x7fffffffffffffffull, 0xffffffffffffffffull, 0x0000000000000000ull, 0x0123456789abcdefull, 0xffffffff00000000ull, 0x00000000ffffffffull };
@@ -181,6 +301,58 @@ int main(void)
         CHECK(r == ov_s32_mul_result[i]);
     }
 
+    /* 8-bit unsigned overflow. */
+    for (unsigned i = 0; i < 8; i++) {
+        uint8_t r = 0;
+        CHECK(__builtin_add_overflow(ov_u8_add_a[i], ov_u8_add_b[i], &r) == ov_u8_add_overflow[i]);
+        CHECK(r == ov_u8_add_result[i]);
+        r = 0;
+        CHECK(__builtin_sub_overflow(ov_u8_sub_a[i], ov_u8_sub_b[i], &r) == ov_u8_sub_overflow[i]);
+        CHECK(r == ov_u8_sub_result[i]);
+        r = 0;
+        CHECK(__builtin_mul_overflow(ov_u8_mul_a[i], ov_u8_mul_b[i], &r) == ov_u8_mul_overflow[i]);
+        CHECK(r == ov_u8_mul_result[i]);
+    }
+
+    /* 8-bit signed overflow. */
+    for (unsigned i = 0; i < 8; i++) {
+        int8_t r = 0;
+        CHECK(__builtin_add_overflow(ov_s8_add_a[i], ov_s8_add_b[i], &r) == ov_s8_add_overflow[i]);
+        CHECK(r == ov_s8_add_result[i]);
+        r = 0;
+        CHECK(__builtin_sub_overflow(ov_s8_sub_a[i], ov_s8_sub_b[i], &r) == ov_s8_sub_overflow[i]);
+        CHECK(r == ov_s8_sub_result[i]);
+        r = 0;
+        CHECK(__builtin_mul_overflow(ov_s8_mul_a[i], ov_s8_mul_b[i], &r) == ov_s8_mul_overflow[i]);
+        CHECK(r == ov_s8_mul_result[i]);
+    }
+
+    /* 16-bit unsigned overflow. */
+    for (unsigned i = 0; i < 8; i++) {
+        uint16_t r = 0;
+        CHECK(__builtin_add_overflow(ov_u16_add_a[i], ov_u16_add_b[i], &r) == ov_u16_add_overflow[i]);
+        CHECK(r == ov_u16_add_result[i]);
+        r = 0;
+        CHECK(__builtin_sub_overflow(ov_u16_sub_a[i], ov_u16_sub_b[i], &r) == ov_u16_sub_overflow[i]);
+        CHECK(r == ov_u16_sub_result[i]);
+        r = 0;
+        CHECK(__builtin_mul_overflow(ov_u16_mul_a[i], ov_u16_mul_b[i], &r) == ov_u16_mul_overflow[i]);
+        CHECK(r == ov_u16_mul_result[i]);
+    }
+
+    /* 16-bit signed overflow. */
+    for (unsigned i = 0; i < 8; i++) {
+        int16_t r = 0;
+        CHECK(__builtin_add_overflow(ov_s16_add_a[i], ov_s16_add_b[i], &r) == ov_s16_add_overflow[i]);
+        CHECK(r == ov_s16_add_result[i]);
+        r = 0;
+        CHECK(__builtin_sub_overflow(ov_s16_sub_a[i], ov_s16_sub_b[i], &r) == ov_s16_sub_overflow[i]);
+        CHECK(r == ov_s16_sub_result[i]);
+        r = 0;
+        CHECK(__builtin_mul_overflow(ov_s16_mul_a[i], ov_s16_mul_b[i], &r) == ov_s16_mul_overflow[i]);
+        CHECK(r == ov_s16_mul_result[i]);
+    }
+
     /* 64-bit unsigned overflow. */
     for (unsigned i = 0; i < 8; i++) {
         uint64_t r = 0;
@@ -207,6 +379,34 @@ int main(void)
         CHECK(r == ov_s64_mul_result[i]);
     }
 
+#ifdef __SIZEOF_INT128__
+    /* 128-bit unsigned overflow. */
+    for (unsigned i = 0; i < 4; i++) {
+        unsigned __int128 r = 0;
+        CHECK(__builtin_add_overflow(ov_u128_add_a[i], ov_u128_add_b[i], &r) == ov_u128_add_overflow[i]);
+        CHECK(r == ov_u128_add_result[i]);
+        r = 0;
+        CHECK(__builtin_sub_overflow(ov_u128_sub_a[i], ov_u128_sub_b[i], &r) == ov_u128_sub_overflow[i]);
+        CHECK(r == ov_u128_sub_result[i]);
+        r = 0;
+        CHECK(__builtin_mul_overflow(ov_u128_mul_a[i], ov_u128_mul_b[i], &r) == ov_u128_mul_overflow[i]);
+        CHECK(r == ov_u128_mul_result[i]);
+    }
+
+    /* 128-bit signed overflow. */
+    for (unsigned i = 0; i < 4; i++) {
+        __int128 r = 0;
+        CHECK(__builtin_add_overflow(ov_s128_add_a[i], ov_s128_add_b[i], &r) == ov_s128_add_overflow[i]);
+        CHECK(r == ov_s128_add_result[i]);
+        r = 0;
+        CHECK(__builtin_sub_overflow(ov_s128_sub_a[i], ov_s128_sub_b[i], &r) == ov_s128_sub_overflow[i]);
+        CHECK(r == ov_s128_sub_result[i]);
+        r = 0;
+        CHECK(__builtin_mul_overflow(ov_s128_mul_a[i], ov_s128_mul_b[i], &r) == ov_s128_mul_overflow[i]);
+        CHECK(r == ov_s128_mul_result[i]);
+    }
+#endif
+
     /* 32-bit carry/borrow. */
     for (unsigned i = 0; i < 8; i++) {
         uint32_t a = carry32_a[i];
@@ -221,6 +421,38 @@ int main(void)
         uint32_t borrow = a < b;
         CHECK(lo == borrow32_lo[i]);
         CHECK(borrow == borrow32_flag[i]);
+    }
+
+    /* 8-bit carry/borrow. */
+    for (unsigned i = 0; i < 8; i++) {
+        uint8_t a = carry8_a[i];
+        uint8_t b = carry8_b[i];
+        uint8_t lo = (uint8_t)(a + b);
+        uint8_t carry = lo < a;
+        CHECK(lo == carry8_lo[i]);
+        CHECK(carry == carry8_flag[i]);
+        a = borrow8_a[i];
+        b = borrow8_b[i];
+        lo = (uint8_t)(a - b);
+        uint8_t borrow = a < b;
+        CHECK(lo == borrow8_lo[i]);
+        CHECK(borrow == borrow8_flag[i]);
+    }
+
+    /* 16-bit carry/borrow. */
+    for (unsigned i = 0; i < 8; i++) {
+        uint16_t a = carry16_a[i];
+        uint16_t b = carry16_b[i];
+        uint16_t lo = (uint16_t)(a + b);
+        uint16_t carry = lo < a;
+        CHECK(lo == carry16_lo[i]);
+        CHECK(carry == carry16_flag[i]);
+        a = borrow16_a[i];
+        b = borrow16_b[i];
+        lo = (uint16_t)(a - b);
+        uint16_t borrow = a < b;
+        CHECK(lo == borrow16_lo[i]);
+        CHECK(borrow == borrow16_flag[i]);
     }
 
     /* 64-bit carry/borrow. */
