@@ -5,7 +5,6 @@ triple: powerpc64-none
 program: !Elf
   build: !Qemu
     target: PowerPC
-isa_mode: 0
 icount_limit: null
 check_jit: true
 runs:

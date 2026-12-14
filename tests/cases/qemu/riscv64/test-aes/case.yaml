@@ -13,7 +13,6 @@ program: !Elf
         f: true
         d: true
         c: true
-isa_mode: 0
 icount_limit: null
 check_jit: true
 runs:

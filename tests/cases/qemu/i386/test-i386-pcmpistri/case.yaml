@@ -8,7 +8,6 @@ program: !Elf
     target: !X86
       word_size: B32
       sse42: true
-isa_mode: 0
 icount_limit: null
 check_jit: true
 runs:

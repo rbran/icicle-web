@@ -6,7 +6,6 @@ program: !Elf
   build: !Qemu
     target: !AArch64
       aes: true
-isa_mode: 0
 icount_limit: null
 check_jit: true
 runs:

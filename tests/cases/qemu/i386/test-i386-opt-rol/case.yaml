@@ -5,7 +5,6 @@ program: !Elf
     compiler: !Gcc
     target: !X86
       word_size: B32
-isa_mode: 0
 icount_limit: null
 check_jit: true
 runs:

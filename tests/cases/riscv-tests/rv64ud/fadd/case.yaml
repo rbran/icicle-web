@@ -9,7 +9,6 @@ program: !Elf
       i: true
       f: true
       d: true
-isa_mode: 0
 icount_limit: 1000000
 check_jit: true
 runs:

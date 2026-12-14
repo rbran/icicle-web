@@ -9,7 +9,7 @@ pub struct Case {
     pub disabled: bool,
     pub program: Program,
     /// ISA mode (e.g. ARM vs. Thumb). 0 for architectures without modes.
-    pub isa_mode: u8,
+    pub isa_mode: Option<u8>,
     /// Optional instruction limit. Useful for programs that loop forever.
     pub icount_limit: Option<u64>,
     /// Whether to require that the JIT compiled the entry point (wasm only).

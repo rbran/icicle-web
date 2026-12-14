@@ -4,7 +4,6 @@ program: !Elf
   build: !Qemu
     target: !AArch64
       jscvt: true
-isa_mode: 0
 icount_limit: null
 check_jit: true
 runs:

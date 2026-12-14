@@ -3,7 +3,6 @@ triple: riscv64-none
 program: !Raw
   base: 6
   data: aa87
-isa_mode: 0
 icount_limit: 1
 check_jit: true
 runs:

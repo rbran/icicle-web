@@ -110,7 +110,9 @@ pub fn run_single_case(
 
     map_stack(&mut *vm)?;
     apply_setup(&mut *vm, run)?;
-    vm.cpu.set_isa_mode(case.isa_mode);
+    if let Some(isa_mode) = case.isa_mode {
+        vm.cpu.set_isa_mode(isa_mode);
+    }
 
     if let Some(limit) = case.icount_limit {
         vm.icount_limit = limit;

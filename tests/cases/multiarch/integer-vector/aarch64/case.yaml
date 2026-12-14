@@ -10,7 +10,6 @@ program: !Elf
     source: ../../integer/test.c
     extra_flags:
       - "-DTEST_VECTOR"
-isa_mode: 0
 icount_limit: null
 check_jit: true
 runs:

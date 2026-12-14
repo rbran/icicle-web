@@ -3,7 +3,6 @@ triple: aarch64-none
 program: !Raw
   base: 0
   data: 013c084e
-isa_mode: 0
 icount_limit: 1
 check_jit: true
 runs:
