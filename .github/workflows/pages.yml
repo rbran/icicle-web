@@ -1,0 +1,88 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout icicle-web
+        uses: actions/checkout@v4
+        with:
+          path: icicle-web
+
+      # The crate depends on `../icicle-emu` via path dependencies. Adjust the
+      # owner/branch if your fork lives elsewhere or the wasm support has been
+      # merged into a different branch.
+      - name: Checkout icicle-emu
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/icicle-emu
+          ref: impl-extern-jit
+          path: icicle-emu
+
+      # The emulator reads SLEIGH specs from `ghidra/Ghidra/Processors`. Only
+      # that directory is needed for the site, so use a sparse checkout.
+      - name: Checkout Ghidra SLEIGH specs
+        uses: actions/checkout@v4
+        with:
+          repository: icicle-emu/ghidra
+          ref: fixes
+          path: icicle-web/ghidra
+          sparse-checkout: |
+            Ghidra/Processors
+          sparse-checkout-cone-mode: true
+
+      - name: Install Rust wasm target
+        run: rustup target add wasm32-unknown-unknown
+
+      # Keep this version in sync with the `wasm-bindgen` version in Cargo.lock.
+      # If you prefer not to use this action, replace this step with:
+      #   cargo install wasm-bindgen-cli --version 0.2.121 --locked
+      - name: Install wasm-bindgen CLI
+        uses: jetli/wasm-bindgen-action@v0.2.0
+        with:
+          version: "0.2.121"
+
+      - name: Verify wasm-bindgen version matches Cargo.lock
+        working-directory: icicle-web
+        run: |
+          want=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/[",]/, "", $3); print $3; exit }' Cargo.lock)
+          have=$(wasm-bindgen --version | awk '{print $2}')
+          echo "Cargo.lock wasm-bindgen=$want, CLI=$have"
+          test "$want" = "$have"
+
+      - name: Build site
+        working-directory: icicle-web
+        run: bash scripts/build-pages.sh
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: icicle-web/_site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

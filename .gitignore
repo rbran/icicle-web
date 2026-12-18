@@ -1,7 +1,8 @@
 /target
 **/*.rs.bk
-Cargo.lock
+crates/test_cases/Cargo.lock
 bin/
 pkg/
 pkg-node/
+_site/
 wasm-pack.log

@@ -200,7 +200,9 @@ pub fn build_config(triple: &str) -> Result<Config, String> {
 
 #[cfg(target_arch = "wasm32")]
 pub fn build_arch(config: &Config) -> Result<Arch, String> {
-    icicle_vm::build_arch(config, Path::new("/ghidra/Ghidra/Processors"), HttpGetFile)
+    // Keep this relative so the browser build also works when the site is served from a
+    // subpath (for example a GitHub Pages project site at `/<repo>/`).
+    icicle_vm::build_arch(config, Path::new("ghidra/Ghidra/Processors"), HttpGetFile)
         .map_err(|err| format!("failed to build vm: {err}"))
 }
 
