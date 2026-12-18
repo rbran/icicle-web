@@ -3,32 +3,1944 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>wasm-jit</title>
+        <title>Icicle Web — Multi-Architecture Emulator + Wasm JIT</title>
+        <style>
+            :root {
+                --bg: #060912;
+                --bg-soft: #0b1120;
+                --panel: rgba(15, 23, 42, 0.72);
+                --panel-strong: rgba(15, 23, 42, 0.92);
+                --border: rgba(148, 163, 184, 0.16);
+                --border-strong: rgba(94, 234, 212, 0.35);
+                --text: #e6edf7;
+                --muted: #8b9bb4;
+                --faint: #5b6b82;
+                --accent: #5eead4;
+                --accent-2: #818cf8;
+                --accent-3: #c084fc;
+                --good: #34d399;
+                --bad: #f87171;
+                --warn: #fbbf24;
+                --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+                    monospace;
+                --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+                    Roboto, sans-serif;
+                --radius: 16px;
+                --radius-sm: 10px;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            html {
+                color-scheme: dark;
+            }
+
+            body {
+                margin: 0;
+                min-height: 100vh;
+                background:
+                    radial-gradient(circle at 15% -10%, rgba(94, 234, 212, 0.14), transparent 42%),
+                    radial-gradient(circle at 85% 0%, rgba(129, 140, 248, 0.16), transparent 45%),
+                    radial-gradient(circle at 50% 100%, rgba(192, 132, 252, 0.08), transparent 50%),
+                    var(--bg);
+                color: var(--text);
+                font-family: var(--sans);
+                line-height: 1.5;
+                -webkit-font-smoothing: antialiased;
+            }
+
+            body::before {
+                content: "";
+                position: fixed;
+                inset: 0;
+                z-index: -1;
+                background-image:
+                    linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+                background-size: 48px 48px;
+                mask-image: radial-gradient(circle at 50% 0%, black, transparent 78%);
+                pointer-events: none;
+            }
+
+            .page {
+                max-width: 1280px;
+                margin: 0 auto;
+                padding: 32px 24px 48px;
+            }
+
+            .hero {
+                position: relative;
+                padding: 28px;
+                border: 1px solid var(--border);
+                border-radius: 24px;
+                background:
+                    linear-gradient(135deg, rgba(94, 234, 212, 0.08), transparent 38%),
+                    linear-gradient(315deg, rgba(129, 140, 248, 0.1), transparent 42%),
+                    var(--panel);
+                backdrop-filter: blur(14px);
+                overflow: hidden;
+            }
+
+            .hero::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                border-radius: inherit;
+                padding: 1px;
+                background: linear-gradient(
+                    120deg,
+                    rgba(94, 234, 212, 0.5),
+                    transparent 30%,
+                    transparent 70%,
+                    rgba(129, 140, 248, 0.5)
+                );
+                mask:
+                    linear-gradient(#000 0 0) content-box,
+                    linear-gradient(#000 0 0);
+                mask-composite: exclude;
+                pointer-events: none;
+            }
+
+            .hero-top {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 24px;
+                flex-wrap: wrap;
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+            }
+
+            .logo {
+                width: 58px;
+                height: 58px;
+                flex: 0 0 auto;
+                display: grid;
+                place-items: center;
+                border-radius: 16px;
+                background: linear-gradient(135deg, rgba(94, 234, 212, 0.2), rgba(129, 140, 248, 0.2));
+                border: 1px solid rgba(94, 234, 212, 0.35);
+                box-shadow: 0 0 32px rgba(94, 234, 212, 0.16);
+            }
+
+            .logo svg {
+                width: 32px;
+                height: 32px;
+            }
+
+            h1 {
+                margin: 0;
+                font-size: clamp(1.9rem, 4vw, 2.7rem);
+                line-height: 1.05;
+                letter-spacing: -0.04em;
+            }
+
+            h1 span {
+                background: linear-gradient(90deg, var(--accent), var(--accent-2));
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+            }
+
+            .tagline {
+                margin: 6px 0 0;
+                color: var(--muted);
+                max-width: 62ch;
+            }
+
+            .hero-stats {
+                display: flex;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            .stat {
+                min-width: 104px;
+                padding: 12px 14px;
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                background: rgba(2, 6, 23, 0.35);
+            }
+
+            .stat span {
+                display: block;
+                font-family: var(--mono);
+                font-size: 1.05rem;
+                font-weight: 700;
+                color: var(--accent);
+            }
+
+            .stat label {
+                display: block;
+                margin-top: 2px;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.1em;
+                color: var(--faint);
+            }
+
+            .pipeline {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                margin-top: 24px;
+                padding-top: 20px;
+                border-top: 1px solid var(--border);
+            }
+
+            .pipeline-step {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 12px;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                background: rgba(2, 6, 23, 0.35);
+                font-size: 12px;
+                color: var(--muted);
+                transition:
+                    border-color 0.2s ease,
+                    color 0.2s ease,
+                    box-shadow 0.2s ease,
+                    transform 0.2s ease;
+            }
+
+            .pipeline-step .step-num {
+                font-family: var(--mono);
+                font-size: 10px;
+                color: var(--faint);
+            }
+
+            .pipeline-step.active {
+                border-color: var(--accent);
+                color: var(--text);
+                box-shadow: 0 0 22px rgba(94, 234, 212, 0.22);
+                transform: translateY(-2px);
+            }
+
+            .pipeline-step.active .step-num {
+                color: var(--accent);
+            }
+
+            .pipeline-arrow {
+                color: var(--faint);
+                font-size: 12px;
+            }
+
+            main {
+                margin-top: 22px;
+            }
+
+            .panel {
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                background: var(--panel);
+                backdrop-filter: blur(12px);
+            }
+
+            .controls-panel {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                flex-wrap: wrap;
+                padding: 14px 16px;
+            }
+
+            .program-tabs {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+
+            .program-tab {
+                padding: 9px 14px;
+                border: 1px solid transparent;
+                border-radius: 999px;
+                background: transparent;
+                color: var(--muted);
+                font: inherit;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                transition:
+                    background 0.2s ease,
+                    color 0.2s ease,
+                    border-color 0.2s ease;
+            }
+
+            .program-tab:hover:not(:disabled) {
+                color: var(--text);
+                background: rgba(148, 163, 184, 0.08);
+            }
+
+            .program-tab.active {
+                color: #041016;
+                background: linear-gradient(135deg, var(--accent), #7dd3fc);
+                border-color: transparent;
+            }
+
+            .program-tab:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+            .controls {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                padding: 10px 16px;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                background: rgba(148, 163, 184, 0.08);
+                color: var(--text);
+                font: inherit;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                transition:
+                    transform 0.15s ease,
+                    box-shadow 0.2s ease,
+                    background 0.2s ease,
+                    border-color 0.2s ease;
+            }
+
+            .btn:hover:not(:disabled) {
+                transform: translateY(-1px);
+                border-color: var(--border-strong);
+            }
+
+            .btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+                transform: none;
+            }
+
+            .btn.primary {
+                border-color: transparent;
+                background: linear-gradient(135deg, var(--accent), var(--accent-2));
+                color: #050a14;
+                box-shadow: 0 10px 30px rgba(94, 234, 212, 0.18);
+            }
+
+            .btn.primary:hover:not(:disabled) {
+                box-shadow: 0 14px 36px rgba(94, 234, 212, 0.28);
+            }
+
+            .btn.ghost {
+                background: transparent;
+            }
+
+            .btn.small {
+                padding: 7px 12px;
+                font-size: 12px;
+            }
+
+            .btn-icon {
+                font-size: 11px;
+            }
+
+            .toggle {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                color: var(--muted);
+                font-size: 12px;
+                cursor: pointer;
+                user-select: none;
+            }
+
+            .toggle input {
+                accent-color: var(--accent);
+                width: 15px;
+                height: 15px;
+            }
+
+            .toggle:has(input:disabled) {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+            .program-header {
+                display: flex;
+                align-items: flex-end;
+                justify-content: space-between;
+                gap: 20px;
+                flex-wrap: wrap;
+                margin: 26px 2px 14px;
+            }
+
+            .program-header h2 {
+                margin: 0;
+                font-size: 1.45rem;
+                letter-spacing: -0.02em;
+            }
+
+            .program-header p {
+                margin: 6px 0 0;
+                color: var(--muted);
+                max-width: 78ch;
+            }
+
+            .program-meta {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                margin-top: 10px;
+                color: var(--faint);
+                font-size: 12px;
+            }
+
+            .program-meta code {
+                padding: 3px 8px;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                background: rgba(2, 6, 23, 0.35);
+                color: var(--muted);
+                font-family: var(--mono);
+                font-size: 11px;
+            }
+
+            .status {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 12px;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                background: rgba(2, 6, 23, 0.35);
+                color: var(--muted);
+                font-size: 12px;
+                white-space: nowrap;
+            }
+
+            .status-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--faint);
+                box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.1);
+            }
+
+            .status.ready .status-dot {
+                background: var(--good);
+                box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.14);
+            }
+
+            .status.loading .status-dot,
+            .status.running .status-dot {
+                background: var(--warn);
+                box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.14);
+                animation: pulse 1s ease-in-out infinite;
+            }
+
+            .status.error .status-dot {
+                background: var(--bad);
+                box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.14);
+            }
+
+            .arch-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 14px;
+            }
+
+            .arch-card {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 16px;
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                background:
+                    linear-gradient(180deg, rgba(148, 163, 184, 0.045), transparent 45%),
+                    var(--panel);
+                backdrop-filter: blur(12px);
+                cursor: pointer;
+                transition:
+                    transform 0.18s ease,
+                    border-color 0.18s ease,
+                    box-shadow 0.18s ease;
+            }
+
+            .arch-card:hover {
+                transform: translateY(-2px);
+                border-color: rgba(148, 163, 184, 0.32);
+            }
+
+            .arch-card.selected {
+                border-color: var(--accent);
+                box-shadow:
+                    0 0 0 1px rgba(94, 234, 212, 0.25),
+                    0 18px 40px rgba(2, 6, 23, 0.35);
+            }
+
+            .arch-card.disabled {
+                opacity: 0.58;
+                cursor: default;
+            }
+
+            .arch-card.disabled:hover {
+                transform: none;
+                border-color: var(--border);
+            }
+
+            .card-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+
+            .arch-badge {
+                font-size: 15px;
+                font-weight: 800;
+                letter-spacing: -0.01em;
+                color: var(--text);
+            }
+
+            .status-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 8px;
+                border-radius: 999px;
+                background: rgba(148, 163, 184, 0.1);
+                color: var(--muted);
+                font-size: 11px;
+                font-weight: 600;
+                white-space: nowrap;
+            }
+
+            .status-badge .status-dot {
+                width: 6px;
+                height: 6px;
+                box-shadow: none;
+            }
+
+            .status-badge.pass {
+                background: rgba(52, 211, 153, 0.12);
+                color: var(--good);
+            }
+
+            .status-badge.pass .status-dot {
+                background: var(--good);
+            }
+
+            .status-badge.fail {
+                background: rgba(248, 113, 113, 0.12);
+                color: var(--bad);
+            }
+
+            .status-badge.fail .status-dot {
+                background: var(--bad);
+            }
+
+            .status-badge.running {
+                background: rgba(251, 191, 36, 0.12);
+                color: var(--warn);
+            }
+
+            .status-badge.running .status-dot {
+                background: var(--warn);
+                animation: pulse 1s ease-in-out infinite;
+            }
+
+            .status-badge.disabled {
+                background: rgba(148, 163, 184, 0.08);
+                color: var(--faint);
+            }
+
+            .triple {
+                font-family: var(--mono);
+                font-size: 11px;
+                color: var(--faint);
+            }
+
+            .result-main {
+                padding: 10px 12px;
+                border: 1px solid var(--border);
+                border-radius: var(--radius-sm);
+                background: rgba(2, 6, 23, 0.32);
+            }
+
+            .ret-reg {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 10px;
+            }
+
+            .ret-reg .label {
+                font-family: var(--mono);
+                font-size: 12px;
+                color: var(--muted);
+            }
+
+            .ret-reg .value {
+                font-family: var(--mono);
+                font-size: 22px;
+                font-weight: 800;
+                letter-spacing: -0.03em;
+                color: var(--text);
+            }
+
+            .ret-reg .value.good {
+                color: var(--good);
+            }
+
+            .ret-reg .value.bad {
+                color: var(--bad);
+            }
+
+            .expected {
+                margin-top: 2px;
+                font-family: var(--mono);
+                font-size: 11px;
+                color: var(--faint);
+            }
+
+            .metrics {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .metric {
+                padding: 8px 10px;
+                border: 1px solid var(--border);
+                border-radius: var(--radius-sm);
+                background: rgba(2, 6, 23, 0.22);
+            }
+
+            .metric span {
+                display: block;
+                font-size: 10px;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                color: var(--faint);
+            }
+
+            .metric strong {
+                display: block;
+                margin-top: 2px;
+                font-family: var(--mono);
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--text);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .compare {
+                padding: 10px;
+                border: 1px solid var(--border);
+                border-radius: var(--radius-sm);
+                background: rgba(2, 6, 23, 0.28);
+            }
+
+            .compare-title {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-bottom: 8px;
+                font-size: 11px;
+                color: var(--muted);
+            }
+
+            .compare-title span {
+                color: var(--accent);
+                font-family: var(--mono);
+                font-size: 10px;
+            }
+
+            .bar-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-top: 5px;
+            }
+
+            .bar-label {
+                width: 38px;
+                font-size: 10px;
+                color: var(--faint);
+            }
+
+            .bar-track {
+                flex: 1;
+                height: 7px;
+                border-radius: 999px;
+                background: rgba(148, 163, 184, 0.12);
+                overflow: hidden;
+            }
+
+            .bar {
+                height: 100%;
+                border-radius: inherit;
+                transition: width 0.5s ease;
+            }
+
+            .bar.jit {
+                background: linear-gradient(90deg, var(--accent), #38bdf8);
+            }
+
+            .bar.interp {
+                background: linear-gradient(90deg, var(--accent-2), var(--accent-3));
+            }
+
+            .bar-value {
+                width: 62px;
+                text-align: right;
+                font-family: var(--mono);
+                font-size: 10px;
+                color: var(--muted);
+            }
+
+            .compare-note {
+                margin-top: 7px;
+                font-size: 10px;
+                color: var(--faint);
+            }
+
+            .note {
+                padding: 7px 9px;
+                border: 1px solid rgba(251, 191, 36, 0.22);
+                border-radius: var(--radius-sm);
+                background: rgba(251, 191, 36, 0.06);
+                color: var(--warn);
+                font-size: 11px;
+            }
+
+            .card-actions {
+                display: flex;
+                gap: 8px;
+                margin-top: auto;
+            }
+
+            .card-actions .btn {
+                flex: 1;
+            }
+
+            .source-panel {
+                margin-top: 18px;
+                padding: 14px 16px;
+            }
+
+            .source-panel summary {
+                cursor: pointer;
+                color: var(--accent);
+                font-size: 13px;
+                font-weight: 600;
+                user-select: none;
+            }
+
+            .source-panel summary:hover {
+                color: #a7f3e8;
+            }
+
+            .source-panel pre {
+                margin: 12px 0 0;
+            }
+
+            .inspector {
+                margin-top: 18px;
+                padding: 18px;
+            }
+
+            .inspector-head {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 16px;
+                flex-wrap: wrap;
+            }
+
+            .inspector-head h2 {
+                margin: 0;
+                font-size: 1.15rem;
+            }
+
+            .inspector-target {
+                margin-top: 4px;
+                color: var(--muted);
+                font-size: 12px;
+            }
+
+            .inspector-target strong {
+                color: var(--text);
+            }
+
+            .inspector-tabs {
+                display: flex;
+                gap: 4px;
+                padding: 4px;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                background: rgba(2, 6, 23, 0.35);
+            }
+
+            .inspector-tabs button {
+                padding: 7px 12px;
+                border: none;
+                border-radius: 999px;
+                background: transparent;
+                color: var(--muted);
+                font: inherit;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition:
+                    background 0.2s ease,
+                    color 0.2s ease;
+            }
+
+            .inspector-tabs button:hover {
+                color: var(--text);
+            }
+
+            .inspector-tabs button.active {
+                background: linear-gradient(135deg, var(--accent), #7dd3fc);
+                color: #041016;
+            }
+
+            .inspector-body {
+                margin-top: 14px;
+            }
+
+            .inspector-meta {
+                margin-bottom: 8px;
+                color: var(--faint);
+                font-family: var(--mono);
+                font-size: 11px;
+            }
+
+            .empty-state {
+                padding: 34px 18px;
+                border: 1px dashed var(--border);
+                border-radius: var(--radius-sm);
+                color: var(--faint);
+                text-align: center;
+                font-size: 13px;
+            }
+
+            .error-box {
+                padding: 12px 14px;
+                border: 1px solid rgba(248, 113, 113, 0.3);
+                border-radius: var(--radius-sm);
+                background: rgba(248, 113, 113, 0.08);
+                color: #fecaca;
+                font-size: 13px;
+            }
+
+            .code {
+                margin: 0;
+                padding: 14px;
+                max-height: 560px;
+                overflow: auto;
+                border: 1px solid var(--border);
+                border-radius: var(--radius-sm);
+                background: #070c17;
+                color: #cbd5e1;
+                font-family: var(--mono);
+                font-size: 11.5px;
+                line-height: 1.55;
+                tab-size: 4;
+                white-space: pre;
+            }
+
+            .code code {
+                font: inherit;
+            }
+
+            .checks {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                margin-bottom: 12px;
+            }
+
+            .check {
+                padding: 5px 9px;
+                border-radius: 999px;
+                font-family: var(--mono);
+                font-size: 11px;
+            }
+
+            .check.good {
+                background: rgba(52, 211, 153, 0.12);
+                color: var(--good);
+            }
+
+            .check.bad {
+                background: rgba(248, 113, 113, 0.12);
+                color: var(--bad);
+            }
+
+            .table-wrap {
+                max-height: 520px;
+                overflow: auto;
+                border: 1px solid var(--border);
+                border-radius: var(--radius-sm);
+            }
+
+            .reg-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 12px;
+            }
+
+            .reg-table th,
+            .reg-table td {
+                padding: 8px 12px;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+                text-align: left;
+            }
+
+            .reg-table th {
+                position: sticky;
+                top: 0;
+                background: #0b1120;
+                color: var(--faint);
+                font-size: 10px;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+            }
+
+            .reg-table tr:last-child td {
+                border-bottom: none;
+            }
+
+            .reg-table td.mono {
+                font-family: var(--mono);
+            }
+
+            .reg-table tr.good td:nth-child(2) {
+                color: var(--good);
+            }
+
+            .reg-table tr.bad td:nth-child(2) {
+                color: var(--bad);
+            }
+
+            .tok-comment {
+                color: #64748b;
+                font-style: italic;
+            }
+
+            .tok-string {
+                color: #fbbf24;
+            }
+
+            .tok-keyword {
+                color: #c084fc;
+            }
+
+            .tok-type {
+                color: #5eead4;
+            }
+
+            .tok-op {
+                color: #93c5fd;
+            }
+
+            .tok-num {
+                color: #fda4af;
+            }
+
+            .tok-paren {
+                color: #94a3b8;
+            }
+
+            .tok-addr {
+                color: #5eead4;
+            }
+
+            .spinner {
+                display: inline-block;
+                width: 13px;
+                height: 13px;
+                border: 2px solid rgba(5, 10, 20, 0.25);
+                border-top-color: #050a14;
+                border-radius: 50%;
+                animation: spin 0.8s linear infinite;
+            }
+
+            footer {
+                margin-top: 28px;
+                padding-top: 18px;
+                border-top: 1px solid var(--border);
+                color: var(--faint);
+                font-size: 12px;
+            }
+
+            footer p {
+                margin: 0 0 8px;
+            }
+
+            footer strong {
+                color: var(--muted);
+            }
+
+            footer code {
+                font-family: var(--mono);
+                color: var(--muted);
+            }
+
+            .footer-note {
+                max-width: 90ch;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            @keyframes pulse {
+                0%,
+                100% {
+                    opacity: 1;
+                }
+                50% {
+                    opacity: 0.35;
+                }
+            }
+
+            @media (max-width: 760px) {
+                .page {
+                    padding: 18px 14px 32px;
+                }
+
+                .hero {
+                    padding: 20px;
+                }
+
+                .hero-top {
+                    flex-direction: column;
+                }
+
+                .program-header {
+                    align-items: flex-start;
+                    flex-direction: column;
+                }
+
+                .inspector-head {
+                    flex-direction: column;
+                }
+
+                .controls-panel {
+                    align-items: flex-start;
+                    flex-direction: column;
+                }
+            }
+        </style>
     </head>
     <body>
-        <h1>wasm-jit</h1>
-        <p>Open the browser console to see output.</p>
+        <div class="page">
+            <header class="hero">
+                <div class="hero-top">
+                    <div class="brand">
+                        <div class="logo" aria-hidden="true">
+                            <svg viewBox="0 0 32 32" fill="none">
+                                <rect
+                                    x="6"
+                                    y="6"
+                                    width="20"
+                                    height="20"
+                                    rx="5"
+                                    stroke="#5eead4"
+                                    stroke-width="1.8"
+                                />
+                                <rect
+                                    x="11"
+                                    y="11"
+                                    width="10"
+                                    height="10"
+                                    rx="2.5"
+                                    stroke="#818cf8"
+                                    stroke-width="1.8"
+                                />
+                                <path
+                                    d="M16 2v4M16 26v4M2 16h4M26 16h4M6 10l-3-3M26 10l3-3M6 22l-3 3M26 22l3 3"
+                                    stroke="#5eead4"
+                                    stroke-width="1.4"
+                                    stroke-linecap="round"
+                                />
+                            </svg>
+                        </div>
+                        <div>
+                            <h1>Icicle <span>Web</span></h1>
+                            <p class="tagline">
+                                Multi-architecture emulation in the browser, with a WebAssembly JIT
+                                that compiles guest basic blocks at runtime.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="hero-stats">
+                        <div class="stat">
+                            <span id="stat-arch">6</span>
+                            <label>architectures</label>
+                        </div>
+                        <div class="stat">
+                            <span id="stat-programs">4</span>
+                            <label>programs</label>
+                        </div>
+                        <div class="stat">
+                            <span>Wasm JIT</span>
+                            <label>backend</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pipeline" id="pipeline">
+                    <div class="pipeline-step" data-step="0">
+                        <span class="step-num">01</span><span>ELF / C</span>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-step" data-step="1">
+                        <span class="step-num">02</span><span>SLEIGH lift</span>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-step" data-step="2">
+                        <span class="step-num">03</span><span>P-code</span>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-step" data-step="3">
+                        <span class="step-num">04</span><span>Wasm JIT</span>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-step" data-step="4">
+                        <span class="step-num">05</span><span>WebAssembly</span>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-step" data-step="5">
+                        <span class="step-num">06</span><span>Execute</span>
+                    </div>
+                </div>
+            </header>
+
+            <main>
+                <section class="panel controls-panel">
+                    <div class="program-tabs" id="program-tabs" role="tablist"></div>
+                    <div class="controls">
+                        <button id="run-all" class="btn primary" disabled>
+                            <span class="btn-icon">▶</span> Run all architectures
+                        </button>
+                        <label class="toggle">
+                            <input type="checkbox" id="compare-toggle" />
+                            <span>Compare interpreter vs JIT</span>
+                        </label>
+                        <label class="toggle">
+                            <input type="checkbox" id="wat-toggle" checked />
+                            <span>Capture generated WAT</span>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="program-header">
+                    <div>
+                        <h2 id="program-title">Loading…</h2>
+                        <p id="program-description"></p>
+                        <div class="program-meta">
+                            <code id="program-source"></code>
+                            <span class="dot">·</span>
+                            <span id="program-case-count"></span>
+                        </div>
+                    </div>
+                    <div class="status loading" id="status">
+                        <span class="status-dot"></span>
+                        <span id="status-text">Loading emulator…</span>
+                    </div>
+                </section>
+
+                <section class="arch-grid" id="arch-grid"></section>
+
+                <section class="panel source-panel">
+                    <details id="source-details">
+                        <summary>View shared C source</summary>
+                        <pre class="code"><code id="source-code">Loading…</code></pre>
+                    </details>
+                </section>
+
+                <section class="panel inspector" id="inspector">
+                    <div class="inspector-head">
+                        <div>
+                            <h2>Inspector</h2>
+                            <div class="inspector-target" id="inspector-target">
+                                Select an architecture card to inspect its result.
+                            </div>
+                        </div>
+                        <div class="inspector-tabs" id="inspector-tabs">
+                            <button data-tab="wat" class="active">Generated WAT</button>
+                            <button data-tab="disasm">Guest disassembly</button>
+                            <button data-tab="registers">Registers</button>
+                        </div>
+                    </div>
+                    <div class="inspector-body" id="inspector-content">
+                        <div class="empty-state">
+                            Run a case to see the generated WebAssembly, guest disassembly, and
+                            register state.
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer>
+                <p>
+                    <strong>Known gaps:</strong> PPC64 ELFv1 function descriptors, RISC-V F/D, AES,
+                    SSE4.2/SSSE3, SVE, and some SIMD instructions are not yet implemented. See
+                    <code>tests/TEST_PLAN.md</code>.
+                </p>
+                <p class="footer-note">
+                    The same portable C source is compiled for every architecture and executed by
+                    the Icicle emulator. On wasm, guest basic blocks are lifted to P-code and
+                    compiled into WebAssembly modules at runtime.
+                </p>
+            </footer>
+        </div>
 
         <script type="module">
             const worker = new Worker("./worker.js", { type: "module" });
 
+            const state = {
+                catalog: null,
+                currentProgramId: null,
+                selectedArch: null,
+                results: new Map(),
+                running: new Set(),
+                busy: false,
+                compare: false,
+                captureWat: true,
+                requestId: 0,
+                pending: new Map(),
+                readyResolve: null,
+                readyReject: null,
+                readyPromise: null,
+                sources: new Map(),
+                inspectorTab: "wat",
+                pipelineTimer: null,
+                pipelineStep: 0,
+            };
+
+            state.readyPromise = new Promise((resolve, reject) => {
+                state.readyResolve = resolve;
+                state.readyReject = reject;
+            });
+
             worker.onmessage = (e) => {
                 const msg = e.data;
-                if (msg.type === "done") {
-                    console.log("greet() finished successfully");
-                } else if (msg.type === "error") {
-                    console.error("Worker error:", msg.message);
-                } else {
-                    console.log("Worker message:", msg);
+                if (!msg || typeof msg !== "object") return;
+
+                if (msg.type === "ready") {
+                    state.readyResolve?.();
+                    return;
+                }
+
+                if (msg.type === "error" && !msg.requestId) {
+                    state.readyReject?.(new Error(msg.message || "Worker error"));
+                    setStatus("Worker error: " + (msg.message || "unknown"), "error");
+                    return;
+                }
+
+                if (msg.type === "progress") {
+                    return;
+                }
+
+                const pending = state.pending.get(msg.requestId);
+                if (!pending) return;
+                state.pending.delete(msg.requestId);
+
+                if (msg.type === "error") {
+                    pending.reject(new Error(msg.message || "Worker error"));
+                } else if (msg.type === "catalog") {
+                    pending.resolve(msg.catalog);
+                } else if (msg.type === "result") {
+                    pending.resolve(msg.result);
                 }
             };
 
             worker.onerror = (err) => {
                 console.error("Worker runtime error:", err);
+                const message = err.message || "unknown";
+                setStatus("Worker runtime error: " + message, "error");
+                state.readyReject?.(new Error(message));
             };
 
-            // Trigger the blocking greet() call inside the worker thread
-            worker.postMessage("greet");
+            function workerRequest(message) {
+                return new Promise((resolve, reject) => {
+                    const requestId = ++state.requestId;
+                    state.pending.set(requestId, { resolve, reject });
+                    worker.postMessage({ ...message, requestId });
+                });
+            }
+
+            function currentProgram() {
+                return (
+                    state.catalog?.programs.find((p) => p.id === state.currentProgramId) || null
+                );
+            }
+
+            function resultKey(programId, arch, backend) {
+                return `${programId}:${arch}:${backend}`;
+            }
+
+            function getResult(programId, arch, backend) {
+                return state.results.get(resultKey(programId, arch, backend)) || null;
+            }
+
+            function setStatus(text, kind = "ready") {
+                const status = document.getElementById("status");
+                const statusText = document.getElementById("status-text");
+                statusText.textContent = text;
+                status.className = `status ${kind}`;
+            }
+
+            function escapeHtml(value) {
+                return String(value ?? "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function formatNumber(value) {
+                if (value == null) return "—";
+                return Number(value).toLocaleString("en-US");
+            }
+
+            function highlightWat(text) {
+                const tokenRe =
+                    /(\(;[\s\S]*?;\)|;;[^\n]*)|("(?:[^"\\]|\\.)*")|(\(|\))|([A-Za-z_$][\w$]*)|(0x[0-9a-fA-F]+|\d+)|(\s+)|(.)/g;
+                let out = "";
+                let match;
+                while ((match = tokenRe.exec(text)) !== null) {
+                    if (match[1]) {
+                        out += `<span class="tok-comment">${escapeHtml(match[1])}</span>`;
+                    } else if (match[2]) {
+                        out += `<span class="tok-string">${escapeHtml(match[2])}</span>`;
+                    } else if (match[3]) {
+                        out += `<span class="tok-paren">${escapeHtml(match[3])}</span>`;
+                    } else if (match[4]) {
+                        const word = match[4];
+                        if (
+                            /^(module|func|import|export|type|param|result|local|memory|global|table|elem|data|start|code|custom)$/.test(
+                                word
+                            )
+                        ) {
+                            out += `<span class="tok-keyword">${escapeHtml(word)}</span>`;
+                        } else if (
+                            /^(i32|i64|f32|f64|v128|funcref|externref|anyfunc)$/.test(word)
+                        ) {
+                            out += `<span class="tok-type">${escapeHtml(word)}</span>`;
+                        } else if (
+                            /^(call|return_call|local|global|br|br_if|if|else|end|loop|block|return|unreachable|nop|drop|select|get|set|tee|const|add|sub|mul|div|load|store|and|or|xor|shl|shr|eq|ne|lt|gt|le|ge)$/.test(
+                                word
+                            )
+                        ) {
+                            out += `<span class="tok-op">${escapeHtml(word)}</span>`;
+                        } else {
+                            out += escapeHtml(word);
+                        }
+                    } else if (match[5]) {
+                        out += `<span class="tok-num">${escapeHtml(match[5])}</span>`;
+                    } else {
+                        out += escapeHtml(match[0]);
+                    }
+                }
+                return out;
+            }
+
+            function highlightDisasm(text) {
+                return text
+                    .split("\n")
+                    .map((line) => {
+                        const addrMatch = line.match(/^(\[[0-9a-fx]+\])(\s*)(.*)$/);
+                        if (!addrMatch) return escapeHtml(line);
+                        const [, addr, space, rest] = addrMatch;
+                        const mnemonicMatch = rest.match(/^([A-Za-z][A-Za-z0-9.]*)(.*)$/);
+                        if (!mnemonicMatch) {
+                            return `<span class="tok-addr">${escapeHtml(addr)}</span>${escapeHtml(space)}${escapeHtml(rest)}`;
+                        }
+                        const [, mnemonic, operands] = mnemonicMatch;
+                        return `<span class="tok-addr">${escapeHtml(addr)}</span>${escapeHtml(space)}<span class="tok-op">${escapeHtml(mnemonic)}</span>${escapeHtml(operands)}`;
+                    })
+                    .join("\n");
+            }
+
+            function highlightC(text) {
+                const tokenRe =
+                    /(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|("(?:[^"\\]|\\.)*")|(\b(?:int|uint\d+_t|int\d+_t|void|return|if|else|for|while|switch|case|default|break|continue|static|const|volatile|struct|typedef|sizeof|unsigned|signed|char|short|long|size_t|uintptr_t|__int128|__attribute__)\b)|(0x[0-9a-fA-F]+|\b\d+\b)|(\s+)|(.)/g;
+                let out = "";
+                let match;
+                while ((match = tokenRe.exec(text)) !== null) {
+                    if (match[1]) {
+                        out += `<span class="tok-comment">${escapeHtml(match[1])}</span>`;
+                    } else if (match[2]) {
+                        out += `<span class="tok-string">${escapeHtml(match[2])}</span>`;
+                    } else if (match[3]) {
+                        out += `<span class="tok-keyword">${escapeHtml(match[3])}</span>`;
+                    } else if (match[4]) {
+                        out += `<span class="tok-num">${escapeHtml(match[4])}</span>`;
+                    } else {
+                        out += escapeHtml(match[0]);
+                    }
+                }
+                return out;
+            }
+
+            function metric(label, value) {
+                return `<div class="metric"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
+            }
+
+            function renderCompare(jitResult, interpResult) {
+                const jitMs = jitResult?.run_ms ?? null;
+                const interpMs = interpResult?.run_ms ?? null;
+                const max = Math.max(jitMs || 0, interpMs || 0, 1);
+                const jitWidth = jitMs != null ? Math.max(4, (jitMs / max) * 100) : 0;
+                const interpWidth = interpMs != null ? Math.max(4, (interpMs / max) * 100) : 0;
+                const ratio = jitMs && interpMs ? interpMs / jitMs : null;
+                let ratioText = "";
+                if (ratio != null) {
+                    ratioText =
+                        ratio >= 1
+                            ? `JIT ${ratio.toFixed(2)}× faster`
+                            : `Interpreter ${(1 / ratio).toFixed(2)}× faster`;
+                }
+                const interpError =
+                    interpResult && !interpResult.ok
+                        ? `<div class="compare-note">Interpreter failed: ${escapeHtml(interpResult.error || "unknown error")}</div>`
+                        : "";
+                return `
+                    <div class="compare">
+                        <div class="compare-title">
+                            <span>Interpreter vs JIT</span>
+                            <span>${escapeHtml(ratioText)}</span>
+                        </div>
+                        <div class="bar-row">
+                            <span class="bar-label">JIT</span>
+                            <div class="bar-track"><div class="bar jit" style="width:${jitWidth}%"></div></div>
+                            <span class="bar-value">${jitMs != null ? jitMs.toFixed(1) + " ms" : "—"}</span>
+                        </div>
+                        <div class="bar-row">
+                            <span class="bar-label">Interp</span>
+                            <div class="bar-track"><div class="bar interp" style="width:${interpWidth}%"></div></div>
+                            <span class="bar-value">${interpMs != null ? interpMs.toFixed(1) + " ms" : "—"}</span>
+                        </div>
+                        <div class="compare-note">JIT time includes runtime compilation of guest blocks; tiny programs spend most of their time compiling.</div>
+                        ${interpError}
+                    </div>
+                `;
+            }
+
+            function renderArchCard(program, caseDef) {
+                const card = document.createElement("article");
+                card.className = "arch-card";
+                card.dataset.arch = caseDef.arch;
+                if (caseDef.disabled) card.classList.add("disabled");
+                if (state.selectedArch === caseDef.arch) card.classList.add("selected");
+
+                const jitKey = resultKey(program.id, caseDef.arch, "jit");
+                const interpKey = resultKey(program.id, caseDef.arch, "interp");
+                const jitRunning = state.running.has(jitKey);
+                const interpRunning = state.running.has(interpKey);
+                const jitResult = getResult(program.id, caseDef.arch, "jit");
+                const interpResult = getResult(program.id, caseDef.arch, "interp");
+                const primary = jitResult || interpResult;
+                const running = jitRunning || interpRunning;
+                const busy = state.busy;
+
+                let statusClass = "idle";
+                let statusText = "Idle";
+                if (caseDef.disabled) {
+                    statusClass = "disabled";
+                    statusText = "Known gap";
+                } else if (running) {
+                    statusClass = "running";
+                    statusText = "Running…";
+                } else if (primary) {
+                    statusClass = primary.ok ? "pass" : "fail";
+                    statusText = primary.ok ? "Pass" : "Fail";
+                }
+
+                const expected = caseDef.expected[0] || null;
+                const check = primary?.checks?.[0] || null;
+                const retName = check?.name || expected?.name || "—";
+                const retValue = check?.actual || "—";
+                const expectedValue = check?.expected || expected?.value || "—";
+
+                const metrics = primary
+                    ? [
+                          metric("Time", `${primary.run_ms.toFixed(1)} ms`),
+                          metric("Instructions", formatNumber(primary.icount)),
+                          metric("JIT modules", formatNumber(primary.jit.compiled_modules)),
+                          metric("JIT hits", formatNumber(primary.jit.hits)),
+                      ]
+                    : [
+                          metric("Time", "—"),
+                          metric("Instructions", "—"),
+                          metric("JIT modules", "—"),
+                          metric("JIT hits", "—"),
+                      ];
+
+                const compareHtml =
+                    state.compare && (jitResult || interpResult)
+                        ? renderCompare(jitResult, interpResult)
+                        : "";
+
+                card.innerHTML = `
+                    <div class="card-head">
+                        <div class="arch-badge">${escapeHtml(caseDef.label)}</div>
+                        <div class="status-badge ${statusClass}">
+                            <span class="status-dot"></span>${statusText}
+                        </div>
+                    </div>
+                    <div class="triple">${escapeHtml(caseDef.triple || caseDef.arch)}</div>
+                    <div class="result-main">
+                        <div class="ret-reg">
+                            <span class="label">${escapeHtml(retName)}</span>
+                            <span class="value ${check ? (check.ok ? "good" : "bad") : ""}">${escapeHtml(retValue)}</span>
+                        </div>
+                        <div class="expected">expected ${escapeHtml(expectedValue)}</div>
+                    </div>
+                    <div class="metrics">${metrics.join("")}</div>
+                    ${compareHtml}
+                    ${caseDef.note ? `<div class="note">${escapeHtml(caseDef.note)}</div>` : ""}
+                    <div class="card-actions">
+                        <button class="btn small run-one" data-case-disabled="${caseDef.disabled}" data-running="${running}" ${caseDef.disabled || running || busy ? "disabled" : ""}>
+                            ${running ? "Running…" : "Run"}
+                        </button>
+                        <button class="btn small ghost inspect-one" ${primary ? "" : "disabled"}>
+                            Inspect
+                        </button>
+                    </div>
+                `;
+
+                card.querySelector(".run-one")?.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    runSingleArch(program.id, caseDef.arch);
+                });
+                card.querySelector(".inspect-one")?.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    selectArch(caseDef.arch);
+                    document
+                        .getElementById("inspector")
+                        .scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+                card.addEventListener("click", () => {
+                    if (primary) selectArch(caseDef.arch);
+                });
+
+                return card;
+            }
+
+            function renderArchGrid() {
+                const program = currentProgram();
+                const grid = document.getElementById("arch-grid");
+                grid.innerHTML = "";
+                if (!program) return;
+                for (const caseDef of program.cases) {
+                    grid.appendChild(renderArchCard(program, caseDef));
+                }
+            }
+
+            function updateCard(programId, arch) {
+                if (state.currentProgramId !== programId) return;
+                const program = currentProgram();
+                const caseDef = program?.cases.find((c) => c.arch === arch);
+                if (!program || !caseDef) return;
+                const oldCard = document.querySelector(`.arch-card[data-arch="${arch}"]`);
+                if (!oldCard) return;
+                oldCard.replaceWith(renderArchCard(program, caseDef));
+            }
+
+            function selectArch(arch) {
+                state.selectedArch = arch;
+                for (const card of document.querySelectorAll(".arch-card")) {
+                    card.classList.toggle("selected", card.dataset.arch === arch);
+                }
+                renderInspector();
+            }
+
+            function renderRegisters(result) {
+                const checks = result.checks || [];
+                const registers = result.registers || [];
+                const checkMap = new Map(checks.map((c) => [c.name, c]));
+                const rows = registers
+                    .map((reg) => {
+                        const check = checkMap.get(reg.name);
+                        const cls = check ? (check.ok ? "good" : "bad") : "";
+                        const expected = check ? check.expected : "";
+                        const mark = check ? (check.ok ? "✓" : "✗") : "";
+                        return `<tr class="${cls}">
+                            <td>${escapeHtml(reg.name)}</td>
+                            <td class="mono">${escapeHtml(reg.value)}</td>
+                            <td class="mono">${escapeHtml(expected)}</td>
+                            <td>${mark}</td>
+                        </tr>`;
+                    })
+                    .join("");
+                const checksHtml = checks.length
+                    ? `<div class="checks">${checks
+                          .map(
+                              (c) =>
+                                  `<span class="check ${c.ok ? "good" : "bad"}">${escapeHtml(c.name)} = ${escapeHtml(c.actual)} ${c.ok ? "✓" : "✗ expected " + escapeHtml(c.expected)}</span>`
+                          )
+                          .join("")}</div>`
+                    : "";
+                return `
+                    <div class="inspector-meta">exit ${escapeHtml(result.exit)} · pc ${escapeHtml(result.pc)} · ${formatNumber(result.icount)} instructions</div>
+                    ${checksHtml}
+                    <div class="table-wrap">
+                        <table class="reg-table">
+                            <thead>
+                                <tr><th>Register</th><th>Value</th><th>Expected</th><th></th></tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            function renderInspector() {
+                const program = currentProgram();
+                const container = document.getElementById("inspector-content");
+                const target = document.getElementById("inspector-target");
+                if (!program || !state.selectedArch) {
+                    target.textContent = "Select an architecture card to inspect its result.";
+                    container.innerHTML = `<div class="empty-state">Run a case to see the generated WebAssembly, guest disassembly, and register state.</div>`;
+                    return;
+                }
+                const caseDef = program.cases.find((c) => c.arch === state.selectedArch);
+                if (!caseDef) return;
+                const jitResult = getResult(program.id, caseDef.arch, "jit");
+                const interpResult = getResult(program.id, caseDef.arch, "interp");
+                const result = jitResult || interpResult;
+                const backend = jitResult ? "Wasm JIT" : interpResult ? "Interpreter" : null;
+                target.innerHTML = `<strong>${escapeHtml(caseDef.label)}</strong> · ${escapeHtml(caseDef.triple)}${backend ? ` · ${backend}` : ""}`;
+
+                if (!result) {
+                    container.innerHTML = `<div class="empty-state">No result yet. Run this architecture to inspect it.</div>`;
+                    return;
+                }
+                if (result.error) {
+                    container.innerHTML = `<div class="error-box"><strong>Error:</strong> ${escapeHtml(result.error)}</div>`;
+                    return;
+                }
+
+                if (state.inspectorTab === "wat") {
+                    if (!result.wat) {
+                        container.innerHTML = `<div class="empty-state">No WAT captured. Enable “Capture generated WAT” and run with the Wasm JIT backend.</div>`;
+                        return;
+                    }
+                    const meta = `${result.wat_modules} module(s) captured · ${result.jit.compiled_modules} compiled · ${result.wat.length.toLocaleString()} chars${result.wat_truncated ? " · truncated" : ""}`;
+                    container.innerHTML = `
+                        <div class="inspector-meta">${escapeHtml(meta)}</div>
+                        <pre class="code"><code>${highlightWat(result.wat)}</code></pre>
+                    `;
+                } else if (state.inspectorTab === "disasm") {
+                    if (!result.disasm) {
+                        container.innerHTML = `<div class="empty-state">No disassembly available.</div>`;
+                        return;
+                    }
+                    const meta = `${result.disasm.length.toLocaleString()} chars${result.disasm_truncated ? " · truncated" : ""}`;
+                    container.innerHTML = `
+                        <div class="inspector-meta">${escapeHtml(meta)}</div>
+                        <pre class="code"><code>${highlightDisasm(result.disasm)}</code></pre>
+                    `;
+                } else {
+                    container.innerHTML = renderRegisters(result);
+                }
+            }
+
+            function startPipelineAnimation() {
+                if (state.pipelineTimer) return;
+                const steps = document.querySelectorAll(".pipeline-step");
+                state.pipelineStep = 0;
+                state.pipelineTimer = setInterval(() => {
+                    steps.forEach((step, index) => {
+                        step.classList.toggle("active", index === state.pipelineStep);
+                    });
+                    state.pipelineStep = (state.pipelineStep + 1) % steps.length;
+                }, 220);
+            }
+
+            function stopPipelineAnimationIfIdle() {
+                if (state.running.size > 0 || state.busy) return;
+                if (state.pipelineTimer) {
+                    clearInterval(state.pipelineTimer);
+                    state.pipelineTimer = null;
+                }
+                for (const step of document.querySelectorAll(".pipeline-step")) {
+                    step.classList.remove("active");
+                }
+            }
+
+            function updateControls() {
+                const runAllButton = document.getElementById("run-all");
+                runAllButton.disabled = state.busy || !state.catalog;
+                const runLabel = state.compare
+                    ? "Run all (JIT + interpreter)"
+                    : "Run all architectures";
+                runAllButton.innerHTML = state.busy
+                    ? `<span class="spinner"></span> Running…`
+                    : `<span class="btn-icon">▶</span> ${runLabel}`;
+                for (const tab of document.querySelectorAll(".program-tab")) {
+                    tab.disabled = state.busy;
+                }
+                for (const button of document.querySelectorAll(".run-one")) {
+                    button.disabled =
+                        state.busy ||
+                        button.dataset.caseDisabled === "true" ||
+                        button.dataset.running === "true";
+                }
+                document.getElementById("compare-toggle").disabled = state.busy;
+                document.getElementById("wat-toggle").disabled = state.busy;
+            }
+
+            function updateStatusSummary() {
+                const program = currentProgram();
+                if (!program) return;
+                const enabled = program.cases.filter((c) => !c.disabled);
+                const results = enabled
+                    .map((c) => getResult(program.id, c.arch, "jit"))
+                    .filter(Boolean);
+                if (results.length === 0) {
+                    setStatus("Ready", "ready");
+                    return;
+                }
+                const passed = results.filter((r) => r.ok).length;
+                const failed = results.length - passed;
+                setStatus(
+                    `Done: ${passed}/${enabled.length} passed${failed ? `, ${failed} failed` : ""}`,
+                    failed ? "error" : "ready"
+                );
+            }
+
+            async function runCase(programId, arch, backend) {
+                const program = state.catalog?.programs.find((p) => p.id === programId);
+                const caseDef = program?.cases.find((c) => c.arch === arch);
+                if (!program || !caseDef || caseDef.disabled) return;
+
+                const key = resultKey(programId, arch, backend);
+                if (state.running.has(key)) return;
+                state.running.add(key);
+                updateCard(programId, arch);
+                setStatus(
+                    `Running ${caseDef.label} on ${backend === "jit" ? "Wasm JIT" : "interpreter"}…`,
+                    "running"
+                );
+                startPipelineAnimation();
+
+                try {
+                    const result = await workerRequest({
+                        type: "run",
+                        casePath: caseDef.path,
+                        enableJit: backend === "jit",
+                        captureWat: state.captureWat && backend === "jit",
+                    });
+                    state.results.set(key, result);
+                } catch (err) {
+                    state.results.set(key, {
+                        ok: false,
+                        error: err.message || String(err),
+                        backend,
+                        checks: [],
+                        registers: [],
+                        jit: {
+                            enabled: backend === "jit",
+                            compiled_modules: 0,
+                            compiled_entry_points: 0,
+                            hits: 0,
+                            misses: 0,
+                        },
+                        run_ms: 0,
+                        setup_ms: 0,
+                        total_ms: 0,
+                        icount: 0,
+                        exit: "",
+                        pc: "",
+                        disasm: "",
+                        wat: "",
+                        wat_modules: 0,
+                    });
+                } finally {
+                    state.running.delete(key);
+                    updateCard(programId, arch);
+                    if (state.selectedArch === arch) renderInspector();
+                    stopPipelineAnimationIfIdle();
+                }
+            }
+
+            async function runSingleArch(programId, arch) {
+                if (state.busy) return;
+                state.busy = true;
+                updateControls();
+                try {
+                    await runCase(programId, arch, "jit");
+                    if (state.compare) {
+                        await runCase(programId, arch, "interp");
+                    }
+                    if (!state.selectedArch) selectArch(arch);
+                } finally {
+                    state.busy = false;
+                    updateControls();
+                    stopPipelineAnimationIfIdle();
+                    updateStatusSummary();
+                }
+            }
+
+            async function runAll() {
+                const program = currentProgram();
+                if (!program || state.busy) return;
+                state.busy = true;
+                updateControls();
+                const enabled = program.cases.filter((c) => !c.disabled);
+                let passed = 0;
+                let failed = 0;
+                try {
+                    for (const caseDef of enabled) {
+                        await runCase(program.id, caseDef.arch, "jit");
+                        const jitResult = getResult(program.id, caseDef.arch, "jit");
+                        if (jitResult?.ok) passed++;
+                        else failed++;
+                        if (state.compare) {
+                            await runCase(program.id, caseDef.arch, "interp");
+                        }
+                        if (!state.selectedArch) selectArch(caseDef.arch);
+                    }
+                } finally {
+                    state.busy = false;
+                    updateControls();
+                    stopPipelineAnimationIfIdle();
+                    setStatus(
+                        `Done: ${passed} passed${failed ? `, ${failed} failed` : ""}`,
+                        failed ? "error" : "ready"
+                    );
+                }
+            }
+
+            function renderProgramTabs() {
+                const container = document.getElementById("program-tabs");
+                container.innerHTML = "";
+                for (const program of state.catalog.programs) {
+                    const button = document.createElement("button");
+                    button.className = "program-tab";
+                    button.dataset.program = program.id;
+                    button.textContent = program.title;
+                    button.addEventListener("click", () => {
+                        if (state.busy) return;
+                        selectProgram(program.id);
+                    });
+                    container.appendChild(button);
+                }
+            }
+
+            async function loadSource(program) {
+                const codeEl = document.getElementById("source-code");
+                if (state.sources.has(program.source)) {
+                    codeEl.innerHTML = highlightC(state.sources.get(program.source));
+                    return;
+                }
+                codeEl.textContent = "Loading…";
+                try {
+                    const response = await fetch(program.source);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const text = await response.text();
+                    state.sources.set(program.source, text);
+                    codeEl.innerHTML = highlightC(text);
+                } catch (err) {
+                    codeEl.textContent = `Failed to load ${program.source}: ${err.message || err}`;
+                }
+            }
+
+            function selectProgram(programId) {
+                state.currentProgramId = programId;
+                state.selectedArch = null;
+                const program = currentProgram();
+                if (!program) return;
+                for (const tab of document.querySelectorAll(".program-tab")) {
+                    tab.classList.toggle("active", tab.dataset.program === programId);
+                }
+                document.getElementById("program-title").textContent = program.title;
+                document.getElementById("program-description").textContent = program.description;
+                document.getElementById("program-source").textContent = program.source;
+                const enabled = program.cases.filter((c) => !c.disabled).length;
+                document.getElementById("program-case-count").textContent =
+                    `${enabled} architectures · same C source`;
+                renderArchGrid();
+                renderInspector();
+                loadSource(program);
+                updateStatusSummary();
+            }
+
+            document.getElementById("run-all").addEventListener("click", () => runAll());
+            document.getElementById("compare-toggle").addEventListener("change", (e) => {
+                state.compare = e.target.checked;
+                updateControls();
+                renderArchGrid();
+            });
+            document.getElementById("wat-toggle").addEventListener("change", (e) => {
+                state.captureWat = e.target.checked;
+            });
+            for (const button of document.querySelectorAll("#inspector-tabs button")) {
+                button.addEventListener("click", () => {
+                    state.inspectorTab = button.dataset.tab;
+                    for (const other of document.querySelectorAll("#inspector-tabs button")) {
+                        other.classList.toggle("active", other === button);
+                    }
+                    renderInspector();
+                });
+            }
+
+            async function init() {
+                try {
+                    setStatus("Loading emulator…", "loading");
+                    await state.readyPromise;
+                    setStatus("Loading demo catalog…", "loading");
+                    const catalog = await workerRequest({ type: "catalog" });
+                    if (!catalog || !Array.isArray(catalog.programs) || catalog.programs.length === 0) {
+                        throw new Error(catalog?.error || "empty catalog");
+                    }
+                    state.catalog = catalog;
+                    document.getElementById("stat-arch").textContent = String(
+                        catalog.programs[0]?.cases?.length || 6
+                    );
+                    document.getElementById("stat-programs").textContent = String(
+                        catalog.programs.length
+                    );
+                    renderProgramTabs();
+                    selectProgram(catalog.programs[0].id);
+                    updateControls();
+                    setStatus("Ready", "ready");
+                    await runAll();
+                } catch (err) {
+                    console.error(err);
+                    setStatus("Failed to load: " + (err.message || err), "error");
+                }
+            }
+
+            init();
         </script>
     </body>
 </html>

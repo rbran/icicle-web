@@ -35,6 +35,14 @@ fn run_case_inner(case_path: &Path, case: &Case, dump: bool) {
 }
 
 pub fn build_vm_for_test(case: &Case) -> Result<Vm<DefaultClock, DefaultJit>, String> {
+    build_vm_for_case(case, cfg!(target_arch = "wasm32"))
+}
+
+/// Builds a VM for `case`, optionally disabling the JIT backend.
+pub fn build_vm_for_case(
+    case: &Case,
+    enable_jit: bool,
+) -> Result<Vm<DefaultClock, DefaultJit>, String> {
     /// Cache the archs, so we only need to parse it once per test
     static ARCHS: LazyLock<Mutex<HashMap<String, Arc<Mutex<Option<Arch>>>>>> =
         LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -50,12 +58,21 @@ pub fn build_vm_for_test(case: &Case) -> Result<Vm<DefaultClock, DefaultJit>, St
     );
     // lock the triple entry and compile the arch if empty, otherwise just
     // wait until the arch is build.
-    let arch = arch_lock
-        .lock()
-        .unwrap()
-        .get_or_insert_with(|| build_arch(&config).unwrap())
-        .clone();
-    build_vm(&config, arch).map_err(|err| format!("failed to build VM for {}: {err}", case.triple))
+    let arch = {
+        let mut guard = arch_lock.lock().unwrap();
+        match guard.as_ref() {
+            Some(arch) => arch.clone(),
+            None => {
+                let arch = build_arch(&config)?;
+                *guard = Some(arch.clone());
+                arch
+            }
+        }
+    };
+    let mut vm = build_vm(&config, arch)
+        .map_err(|err| format!("failed to build VM for {}: {err}", case.triple))?;
+    vm.enable_jit = enable_jit;
+    Ok(vm)
 }
 
 pub fn run_single_case(
@@ -74,6 +91,37 @@ pub fn run_single_case(
         vm.cpu.set_helper(userop_idx, userop);
     }
 
+    load_program(vm, case_path, case)?;
+
+    map_stack(&mut *vm)?;
+    apply_setup(&mut *vm, run)?;
+    if let Some(isa_mode) = case.isa_mode {
+        vm.cpu.set_isa_mode(isa_mode);
+    }
+
+    if let Some(limit) = case.icount_limit {
+        vm.icount_limit = limit;
+    }
+
+    if dump {
+        vm.jit.set_il_dump(Some(String::new()));
+    }
+
+    let exit = vm.run();
+    if dump {
+        let dump = vm.jit.il_dump().unwrap();
+        crate::log(&format!(
+            "---------------DUMP START---------------\n{dump}\n--------------- DUMP END ---------------\n"
+        ));
+        vm.jit.il_dump();
+    }
+    check_exit(&mut *vm, case, run, exit)?;
+    check_jit(&mut *vm, case)?;
+    Ok(exit)
+}
+
+/// Loads the case's ELF image or maps its raw machine code.
+pub(crate) fn load_program(vm: &mut TestVm, case_path: &Path, case: &Case) -> Result<(), String> {
     match &case.program {
         Program::Elf(_) => {
             vm.set_env(DefaultElfReader::default());
@@ -107,39 +155,14 @@ pub fn run_single_case(
             vm.cpu.write_pc(*base);
         }
     }
-
-    map_stack(&mut *vm)?;
-    apply_setup(&mut *vm, run)?;
-    if let Some(isa_mode) = case.isa_mode {
-        vm.cpu.set_isa_mode(isa_mode);
-    }
-
-    if let Some(limit) = case.icount_limit {
-        vm.icount_limit = limit;
-    }
-
-    if dump {
-        vm.jit.set_il_dump(Some(String::new()));
-    }
-
-    let exit = vm.run();
-    if dump {
-        let dump = vm.jit.il_dump().unwrap();
-        crate::log(&format!(
-            "---------------DUMP START---------------\n{dump}\n--------------- DUMP END ---------------\n"
-        ));
-        vm.jit.il_dump();
-    }
-    check_exit(&mut *vm, case, run, exit)?;
-    check_jit(&mut *vm, case)?;
-    Ok(exit)
+    Ok(())
 }
 
 /// Maps a small stack and points the architecture's stack pointer at it.
 ///
 /// `generic_on_boot` does not set up a stack, so tests that use `call`/`ret` (e.g. the shared
 /// `crt0.S` that calls `main`) need one.
-fn map_stack(vm: &mut TestVm) -> Result<(), String> {
+pub(crate) fn map_stack(vm: &mut TestVm) -> Result<(), String> {
     const STACK_BASE: u64 = 0x10000;
     const STACK_SIZE: u64 = 0x10000;
     // Some ABIs (e.g. PPC64 ELFv1) write into the caller's frame at positive
@@ -168,7 +191,7 @@ fn map_stack(vm: &mut TestVm) -> Result<(), String> {
 ///
 /// Memory regions are (re)mapped read/write so that the test can rely on the exact bytes it
 /// requested, and registers are written after the stack is set up so an explicit `sp` wins.
-fn apply_setup(vm: &mut TestVm, setup: &Run) -> Result<(), String> {
+pub(crate) fn apply_setup(vm: &mut TestVm, setup: &Run) -> Result<(), String> {
     for MemoryValue { base, data } in &setup.start_memory {
         let bytes: Vec<u8> = data_to_bytes(data);
         let len = bytes.len() as u64;
@@ -209,7 +232,12 @@ fn apply_setup(vm: &mut TestVm, setup: &Run) -> Result<(), String> {
     Ok(())
 }
 
-fn check_exit(vm: &mut TestVm, case: &Case, expect: &Run, exit: VmExit) -> Result<(), String> {
+pub(crate) fn check_exit(
+    vm: &mut TestVm,
+    case: &Case,
+    expect: &Run,
+    exit: VmExit,
+) -> Result<(), String> {
     let ok = match expect.expected_exit {
         ExitExpect::Terminated => matches!(
             exit,
@@ -296,7 +324,7 @@ fn check_return_address(vm: &mut TestVm, case: &Case) -> Result<(), String> {
 }
 
 #[cfg(target_family = "wasm")]
-fn check_jit(vm: &mut TestVm, case: &Case) -> Result<(), String> {
+pub(crate) fn check_jit(vm: &mut TestVm, case: &Case) -> Result<(), String> {
     if !case.check_jit || !vm.enable_jit {
         return Ok(());
     }
@@ -320,7 +348,7 @@ fn check_jit(vm: &mut TestVm, case: &Case) -> Result<(), String> {
 }
 
 #[cfg(not(target_family = "wasm"))]
-fn check_jit(_vm: &mut TestVm, _case: &Case) -> Result<(), String> {
+pub(crate) fn check_jit(_vm: &mut TestVm, _case: &Case) -> Result<(), String> {
     Ok(())
 }
 

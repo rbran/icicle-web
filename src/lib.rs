@@ -9,6 +9,7 @@ use sleigh_compile::InputReader;
 
 use wasm_bindgen::prelude::*;
 
+pub mod demo;
 pub mod test_cases;
 pub mod wasm_backend;
 

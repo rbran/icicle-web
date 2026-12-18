@@ -95,6 +95,8 @@ pub struct WasmJit {
     jit_miss: u64,
     dead: usize,
     il_dump: Option<String>,
+    /// WAT text for the first few modules compiled while dumping is enabled.
+    wat_dumps: Vec<String>,
     /// Number of wasm modules successfully compiled and instantiated.
     compiled_modules: usize,
     reg_pc: pcode::VarNode,
@@ -146,6 +148,11 @@ impl WasmJit {
     pub fn dump(&self) -> &str {
         self.il_dump.as_deref().unwrap_or("")
     }
+
+    /// WAT text for the first few modules compiled while dumping is enabled.
+    pub fn wat_dumps(&self) -> &[String] {
+        &self.wat_dumps
+    }
 }
 
 impl icicle_jit::JIT for WasmJit {
@@ -188,6 +195,7 @@ impl icicle_jit::JIT for WasmJit {
             jit_miss: 0,
             dead: 0,
             il_dump: None,
+            wat_dumps: Vec::new(),
             compiled_modules: 0,
             reg_pc: cpu.arch.reg_pc,
             imports: imports_object().expect("Unable to instanciate WasmJit"),
@@ -205,6 +213,7 @@ impl icicle_jit::JIT for WasmJit {
         self.entry_points.clear();
         self.block_mapping.clear();
         self.dead = 0;
+        self.wat_dumps.clear();
         self.compiled_modules = 0;
         //self.instructions.clear();
         self.entry_points.clear();
@@ -602,11 +611,18 @@ fn compile(
         write!(dump, "---------------Compile Ret ---------------\n").unwrap();
     }
     let bytes = wasm_module::build_module(jit, target, debug)?;
-    if let Some(dump) = jit.il_dump.as_mut() {
+    if jit.il_dump.is_some() {
+        let mut wat = String::new();
         wasmprinter::Config::new()
             .print_offsets(true)
-            .print(&bytes, &mut wasmprinter::PrintFmtWrite(dump))
+            .print(&bytes, &mut wasmprinter::PrintFmtWrite(&mut wat))
             .map_err(|e| WasmJitError(format!("unable to generate WAT from module: {e:?}")))?;
+        if let Some(dump) = jit.il_dump.as_mut() {
+            dump.push_str(&wat);
+        }
+        if jit.wat_dumps.len() < 4 {
+            jit.wat_dumps.push(wat);
+        }
     }
     let instance = instantiate(&bytes, &jit.imports, target)?;
     let run_func = entry_function_from_instance(&instance)?;
